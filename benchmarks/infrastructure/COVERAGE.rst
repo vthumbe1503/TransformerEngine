@@ -1,0 +1,233 @@
+Benchmark coverage plan
+=======================
+
+This catalog is grounded in Transformer Engine commit
+``97fc814cb408d904bc23ec20d052b169aad9b026``. It separates a complete inventory
+of source families from the representative workloads implemented initially.
+``coverage.json`` is the machine-readable inventory; the live registry is the
+authority for runnable case names. A mapped source file does not imply that
+all its operations, specializations, or backends have benchmark cases.
+
+The initial registry contains 65 micro cases and 23 macro cases. Capability
+checks determine which low-precision cases can run on the selected GPU.
+Numerical checks and successful repeated CUDA-graph replay are required before
+accepting a GPU timing. An unavailable capability is different from a failure
+to construct, validate, capture, or replay an otherwise supported workload.
+
+Coverage units and deduplication
+-------------------------------
+
+A micro case measures a low-level callable. Some callables intentionally
+include several device kernels, such as current-scaling quantization or a
+library GEMM; their metadata must state that scope. A macro case measures a
+module or ``ops.Sequential`` composition and its frontend work. Their shared
+device-code coverage is intentional.
+
+Canonicalize equivalent public/C API aliases. Keep separate variants when
+the fusion, grouping, layout, precision, backend, or device algorithm differs.
+For example, masked and unmasked scaled softmax share a backward kernel, while
+causal softmax has a distinct dispatch. Count quantization separately from
+prequantized GEMM, and measure their composition separately when needed.
+
+The source inventory explicitly lists 284 ``.cu``, ``.cuh``, ``.cpp``, ``.cc``,
+``.h``, ``.hpp`` and ``.py`` files under ``transformer_engine/common``. New or
+removed paths require catalog reconciliation. Existing-file changes can add a kernel or dispatch variant
+without adding a path, so source review and a deliberate variant update remain
+necessary. Device implementations and dispatch are classified separately from
+initialization and support files, which do not require standalone steady-state
+kernel cases. Shared device templates, such as ``util/vectorized_pointwise.h``,
+belong to a canonical operation family and are also dependencies of other
+affected cases rather than duplicate standalone benchmarks.
+
+Micro families
+--------------
+
+The following describes the exhaustive family plan. “Representative” identifies
+the initial implementation; every item under “Extend” is still pending.
+
+Activation and normalization
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* **Activation: representative.** GELU/GEGLU, quick GELU/QGEGLU, ReLU/ReGLU,
+  squared ReLU/SReGLU, SiLU/SwiGLU and GLU forward/backward in BF16.
+  Extend to FP16/FP32 and quantized outputs, grouped/scaled/clamped/SiTUGLU,
+  scale gradients, interleaved gates, and CUDA/CuTeDSL backend variants.
+  Sources: ``common/activation`` and ``common/CuTeDSL/activations.py``.
+  References: ``tests/cpp/operator/test_act.cu`` and
+  ``tests/pytorch/test_fusible_ops.py``.
+* **Normalization: representative.** LayerNorm/RMSNorm forward/backward.
+  Extend to RMSNorm backward+add, zero-centered gamma, quantized outputs,
+  CUDA/NVRTC/cuDNN dispatch, MXFP8 special kernels and boundary widths.
+  Sources: ``common/normalization``. References:
+  ``tests/cpp/operator/test_normalization*.cu`` and MXFP8 RMSNorm tests.
+* **Softmax: representative.** Scaled and upper-triangular causal softmax
+  forward/backward. Extend to explicit-mask/aligned-causal forward, FP16,
+  supported sequence-length boundaries and dispatch changes.
+  Sources: ``common/fused_softmax``. References: common softmax operator tests.
+* **Dropout: representative.** Packed-mask forward/backward in BF16.
+  Extend to FP16/FP8 inputs and the bias+dropout+residual JIT fusion.
+  Sources: ``common/dropout`` and ``pytorch/jit.py``.
+* **JIT pointwise: pending.** Bias+GELU/derivative, L2 normalization and fused
+  residual paths need separate micro cases. They are exercised by some macro
+  compositions but are not counted as implemented micro benchmarks.
+
+Quantization and data layout
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* **Quantization: representative.** Quantize/dequantize for delayed/current
+  FP8, FP8 block scaling, MXFP8 and NVFP4. Initial quantize cases use an
+  already allocated output; dequantization uses the binding's allocation.
+  Extend to row/column/both, compact/swizzled layouts, 1D/2D blocks,
+  CUDA/CuTeDSL specialization, noop and allocating variants, plus NVFP4
+  stochastic rounding/RHT/post-RHT-amax/4over6/UE5M3 variants.
+  Sources: ``common/cast``, ``common/CuTeDSL/cast/mxfp8``, and blockwise
+  ``common/transpose/quantize_transpose*``. References: exact quantization
+  tests under ``tests/pytorch`` and ``tests/cpp/operator/test_cast*``.
+* **Grouped quantization: pending.** Group/split/multi-tensor quantize and
+  dequantize, requantize, grouped bias gradient and activation fusions.
+  Cover device/list metadata, equal/uneven/empty experts, all supported
+  recipes, compact/swizzled scales and graph-safe variants.
+* **Quantization fusion: pending.** Bias-gradient+quantize,
+  derivative+bias-gradient+quantize, cast-transpose and their combinations.
+  Extend across activation, precision and grouped/single/multi-tensor paths.
+* **Statistics: representative amax only.** Extend to grouped amax, delayed
+  history updates, scale/inverse generation, partial-amax/partial-cast local
+  kernels, NVFP4 block/global/fused scales and scale expansion. Include the
+  Triton global-scale pair. Sources: ``common/recipe`` and
+  ``common/triton/nvfp4_global_scale.py``. References: recipe/partial-cast tests.
+* **Transpose: representative.** FP8 byte transpose and swap-first-dims.
+  Extend to other dtypes, cast-transpose, multi-cast-transpose, FP4 packed
+  data/scale transpose, static/NVRTC and boundary shapes.
+* **Swizzle: pending.** Single/multi/grouped swizzle and unswizzle,
+  block-scaling conversion, batched MXFP8 packing, and BHSD scale swizzle.
+  Sources: ``common/swizzle`` and ``common/triton/mxfp8_bhsd_swizzle.py``.
+* **Hadamard/RHT: pending.** Standalone, amax, cast, row-cast+column-RHT+cast,
+  grouped and graph-safe grouped versions, including fused swizzle.
+  Sources: ``common/hadamard_transform``. Use the NVFP4 exact/fusion tests.
+
+GEMM and attention
+~~~~~~~~~~~~~~~~~~
+
+* **GEMM: representative.** Single prequantized TN/NN/NT GEMM, corresponding
+  to forward, input-gradient and weight-gradient layouts, in BF16, delayed
+  FP8 and MXFP8. Validate against FP32 matmul of the actual quantized operands.
+  Extend to current/block FP8 and NVFP4, grouped multistream/cuBLASLt/CUTLASS/
+  cuDNN, strided-batched layouts, alpha/beta, accumulation, epilogues and
+  quantize+GEMM. Sources: ``common/gemm`` and
+  ``pytorch/cpp_extensions/gemm.py``. References: exact GEMM, strided-batched
+  and grouped GEMM tests.
+* **Attention kernels: pending; DPA macro implemented.** Fused-attention
+  forward/backward with actual backend identity. Cover BF16/FP16/FP8, packed
+  variable-length QKV layouts, causal/padding/sliding masks, score
+  modifications, biases/dropout, GQA/MQA and head sizes. Main now uses the
+  Python cuDNN binding under ``common/cudnn``; the former
+  ``transformer_engine_torch.fused_attn_fwd/bwd`` entrypoints are not available
+  at this base. References: ``tests/pytorch/attention``.
+* **Attention support: pending.** FA QKV preparation, BHSD transpose,
+  last-dimension padding, KV-cache copy, THD/BSHD conversion, RNG and
+  cumulative-to-actual sequence lengths. Include local context-parallel
+  split/LSE/output/gradient correction, ordering and copy kernels.
+* **RoPE: representative.** Fused forward/backward in SBHD layout. Extend to
+  BSHD/THD, start positions/interleaving/partial rotation, fused QKV, MLA
+  KV+RoPE+MXFP8 and DSA/MLA Q/KV Triton variants. References: fused RoPE,
+  fused MLA and DSV4 attention tests.
+
+MoE, loss, optimizer and utilities
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* **Router: representative.** Pre-softmax top-k scores/routing forward and
+  backward. Extend to sigmoid/sqrtsoftplus/group-limited scores,
+  bytemap/bitmap/dense indices, QB histograms, scores-for-aux/aux-loss and
+  fused top-k+aux scores, deterministic and graph-safe variants.
+* **Permutation: representative.** Mask-map permutation/unpermutation with
+  precomputed metadata. Extend to metadata creation, CUDA/CUB index-map,
+  probabilities/dprob, padding/dropped tokens, chunk-sort and grouped
+  dbias/dscales. Sources: ``common/permutation`` and ``common/triton``.
+* **Cross-entropy: pending.** Local forward/backward, tensor-parallel pre/post
+  kernels, argmax, label smoothing, ignore-index and overwrite-input.
+* **mHC: pending.** Projection forward/dx/dphi, scale, Sinkhorn,
+  aggregate, expand-combine forward/backward; recompute/split-K/TMA variants.
+  References: ``tests/pytorch/test_mhc.py``.
+* **Optimizer: pending.** Adam/AdamW/SGD, remainder/FP8/capturable/master
+  variants, and local Newton-Schulz. Public optimizer steps are distinct
+  macro workloads and need independent optimizer-state references.
+* **Multi-tensor: representative.** Scale and L2 norm. Extend to unscale+L2,
+  tensor-valued scale, scale/inverse/E8M0 generation, tensor counts, chunks,
+  dtypes and noop flags. References: ``tests/pytorch/test_multi_tensor.py``.
+* **Padding: representative.** Multi-row pad/unpad. Extend to scale padding,
+  alternate dtypes and zero-length expert segments.
+* **Metadata: representative split-offset scan.** Extend to 2D/multi scan,
+  aligned splits, pointer packing/copy and memset. Standalone segmented top-k
+  is a separately planned family.
+
+Macro coverage
+--------------
+
+The initial macro cases compare native PyTorch references for outputs and all
+input/parameter gradients. They cover forward inference and forward+backward
+for Linear, GroupedLinear with host and graph-safe device splits, LayerNorm,
+RMSNorm, LayerNormLinear, LayerNormMLP, and DotProductAttention; Sequential
+Linear, LayerNorm-Linear-GELU-Linear, and GroupedLinear-GELU-GroupedLinear.
+The 12-Identity Sequential control measures CPU frontend work only.
+
+Extend macro coverage with low-precision recipes, training-forward and
+isolated-backward semantics, BatchedLinear, MultiheadAttention,
+TransformerLayer, GDN/GDN2/GDP/KDA and fused MLA. Add norm-linear,
+linear-bias-activation/add, linear-scale-add, backward activation+bias and
+add+RMSNorm fusions, grouped GLU/scaled/router-probability paths, quantize
+placement, dropout and L2 normalization. Include local
+router-permute-grouped-MLP-unpermute, cross-entropy, mHC and optimizer steps.
+Record actual fuser plans instead of assuming fusion from the input op list.
+
+Single-node multi-GPU tier
+-------------------------
+
+NCCL EP prepare/dispatch/combine and backward, userbuffer AG/RS/GEMM overlap,
+NVSHMEM, TP/SP/CP collectives and distributed Newton-Schulz require explicit
+rank-count, topology and build-capability gates. They are planned, not run by
+the initial single-GPU runner. A world-size-one communication noop does not
+cover these paths. Local CP correction and TP cross-entropy pre/post kernels
+can be benchmarked independently on one GPU.
+
+Minimum-work CPU shapes
+-----------------------
+
+CPU submission cases retain real nonempty device dispatch with tiny inputs;
+an empty-input fast path does not measure the same work. Initial BF16 norm
+uses one row and 32 columns. Activation uses one row and 32 outputs; dropout
+uses its 16-element kernel minimum. GEMM uses one row for BF16 and the legal
+recipe-aligned dimensions for quantized operands. The initial low-precision
+floors are 16 for per-tensor FP8, 32 for MXFP8, 128 for block FP8 and 32 for
+NVFP4 quantization. These are per-case choices, not universal API minima.
+
+Scaled softmax uses ``[1,1,8,32]``: 128 threads, four warps and two rows per
+warp require eight query rows. Causal softmax uses ``[128,2,2]``: the smallest
+nontrivial sequence is two; its two-lane warps require 128 attention batches.
+Record these dispatch constraints with the result. Specialized grouped
+scaled SwiGLU needs 128 rows per active expert and hidden width multiple 128.
+
+Keep input creation, independent references, module construction, JIT,
+autotuning and graph capture outside steady-state timing. Preallocate output
+gradients and preserve repeatable state during graph replay. Quantizer
+statistics, optimizer state and gradient reset policies are part of the case
+contract. Host submission timing must use short drained blocks and separately
+check queue backpressure. Profile representative CPU paths separately from
+the headline timing. A graph replay's host cost is not the original module's
+CPU overhead.
+
+Extending and selecting the suite
+--------------------------------
+
+For a new kernel or dispatch, update the owning family, explicit source
+inventory, specialization plan and runnable case. For a module change,
+select both its macro workload and the relevant micro family. Add a case when
+the new path is absent; do not treat a related representative as proof of
+coverage. Run the relevant authoritative numerical test before accepting
+performance claims. Preserve capability skips and failures distinctly.
+
+Existing reusable inputs include the grouped current-scaling and scaled
+SwiGLU graph timers, prequantized grouped-GEMM builders, GEMM model shapes,
+attention benchmarks and graph-safe grouped-MLP builders under
+``benchmarks``. Their existing eager/event/``torch.utils.benchmark`` timings
+must retain their original metric meaning; they cannot be relabeled as CPU
+submission or graph-device measurements.

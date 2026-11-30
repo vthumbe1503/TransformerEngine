@@ -1,0 +1,2520 @@
+{
+  "schema_version": 1,
+  "source_ref": "97fc814cb408d904bc23ec20d052b169aad9b026",
+  "purpose": "An explicit source-grounded coverage plan with runnable representative cases. Representative does not mean every operation or dispatch variant is implemented or validated.",
+  "source_inventory_paths": {
+    "roots": [
+      "transformer_engine/common"
+    ],
+    "suffixes": [
+      ".cu",
+      ".cuh",
+      ".py",
+      ".cpp",
+      ".cc",
+      ".h",
+      ".hpp"
+    ],
+    "exclude_patterns": [
+      "**/__pycache__/**"
+    ]
+  },
+  "source_inventory": [
+    {
+      "path": "transformer_engine/common/CuTeDSL/__init__.py",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/activations.py",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/cast/__init__.py",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/cast/mxfp8/__init__.py",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/cast/mxfp8/dequantize_mxfp8.py",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/cast/mxfp8/quantize_mxfp8_2d.py",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/cast/mxfp8/quantize_mxfp8_common.py",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/cast/mxfp8/quantize_mxfp8_g2r_bidim.py",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/cast/mxfp8/quantize_mxfp8_g2r_rowwise_1lane.py",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/cast/mxfp8/quantize_mxfp8_g2r_rowwise_2lane.py",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/cast/mxfp8/quantize_mxfp8_g2s_bidim.py",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/cast/mxfp8/quantize_mxfp8_g2s_general.py",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/cast/mxfp8/quantize_mxfp8_gated_g2s.py",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/cast/mxfp8/requantize_mxfp8.py",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/utils.py",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/CuTeDSL/utils_fp8.py",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/__init__.py",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/activation/activation_table.cu",
+      "family": "initialization",
+      "classification": "initialization"
+    },
+    {
+      "path": "transformer_engine/common/activation/activation_template.h",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/gelu.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/gelu_dbias.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/gelu_grouped.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/gelu_grouped_bwd.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/gelu_grouped_dbias.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/glu.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/qgelu_grouped.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/qgelu_grouped_bwd.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/qgelu_grouped_dbias.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/relu.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/relu_dbias.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/relu_grouped.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/relu_grouped_bwd.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/relu_grouped_dbias.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/scaled_activation.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/scaled_activation.h",
+      "family": "activation",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/activation/scaled_clamped_swiglu_grouped.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/scaled_srelu.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/scaled_swiglu.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/scaled_swiglu_grouped.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/srelu_grouped.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/srelu_grouped_bwd.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/srelu_grouped_dbias.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/swiglu.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/swiglu_dbias.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/swiglu_grouped.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/swiglu_grouped_bwd.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/activation/swiglu_grouped_dbias.cu",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/cast.cu",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/cast_dbias.cu",
+      "family": "quantization_fusion",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/cast_grouped.cu",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/cast_grouped_dbias.cu",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/core/common.cuh",
+      "family": "quantization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cast/core/grouped_layout.cuh",
+      "family": "quantization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cast/core/grouped_tma.cuh",
+      "family": "quantization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cast/dispatch/dequantize.cuh",
+      "family": "quantization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cast/dispatch/gated.cuh",
+      "family": "quantization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cast/dispatch/quantize.cuh",
+      "family": "quantization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cast/fp8/dequantize_fp8.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/fp8/gated_fp8.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/fp8/group_amax_fp8.cuh",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/fp8/group_quantize_fp8.cuh",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/fp8/quantize_fp8.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/fp8_blockwise/group_dequantize_fp8_blockwise.cuh",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/fp8_blockwise/group_quantize_fp8_blockwise.cuh",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/dequantize_mxfp8.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/dequantize_mxfp8_cutedsl.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/gated_mxfp8.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/gated_mxfp8_cutedsl.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/group_dequantize_mxfp8.cuh",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/group_quantize_mxfp8.cuh",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/group_scaled_swiglu_mxfp8.cuh",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/quantize_mxfp8.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/quantize_mxfp8_cutedsl.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/requantize_mxfp8.cu",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/requantize_mxfp8_cutedsl.cuh",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/specialized/cast_bidim.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/specialized/cast_rowwise.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/specialized/quantize_mxfp8.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/specialized/state_counter.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/specialized/swizzle.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/mxfp8/swizzle.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/nvfp4/core_nvfp4.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/nvfp4/dequantize_nvfp4.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/nvfp4/group_quantize_transpose_nvfp4.cuh",
+      "family": "grouped_quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/nvfp4/quantize_4over6_kernel.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/nvfp4/quantize_4over6_nvfp4.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/nvfp4/quantize_transpose_nvfp4.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/nvfp4/rtc/quantize_4over6.cu",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/nvfp4/rtc_dispatch.cpp",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/nvfp4/rtc_dispatch.h",
+      "family": "quantization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cast/nvfp4/specialized/quantize_transpose_nvfp4_tuned_1D.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/cast/nvfp4/swizzle.cuh",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/comm_gemm/comm_gemm.cpp",
+      "family": "communication",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/comm_gemm_overlap/comm_gemm_overlap.cpp",
+      "family": "communication",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/comm_gemm_overlap/userbuffers/ipcsocket.cc",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/comm_gemm_overlap/userbuffers/ipcsocket.h",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/comm_gemm_overlap/userbuffers/userbuffers-host.cpp",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/comm_gemm_overlap/userbuffers/userbuffers.cu",
+      "family": "communication",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/comm_gemm_overlap/userbuffers/userbuffers.h",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/common.cu",
+      "family": "metadata",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/common.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cudnn/__init__.py",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cudnn/attention.py",
+      "family": "attention",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cudnn/graph.py",
+      "family": "attention",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cudnn/mxfp8_utils.py",
+      "family": "attention",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cudnn/score_mod.py",
+      "family": "attention",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cudnn_min_version.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cudnn_utils.cpp",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/cudnn_utils.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/dropout/dropout.cu",
+      "family": "dropout",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/ep/ep_api.cpp",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/ep/ep_backend.cpp",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/ep/ep_backend.h",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/ep/nccl_ep_provider.cpp",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/ep/nccl_ep_provider.h",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/config_and_params.cpp",
+      "family": "attention",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/config_and_params.h",
+      "family": "attention",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/context_parallel.cu",
+      "family": "attention_support",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/flash_attn.cu",
+      "family": "attention_support",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/fused_attn.cpp",
+      "family": "attention",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/fused_attn_f16_arbitrary_seqlen.cu",
+      "family": "attention",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/fused_attn_f16_arbitrary_seqlen.h",
+      "family": "attention",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/fused_attn_fp8.cu",
+      "family": "attention",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/fused_attn_fp8.h",
+      "family": "attention",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/graph_cache.h",
+      "family": "attention",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/graph_cache_debug.h",
+      "family": "attention",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/kv_cache.cu",
+      "family": "attention_support",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/utils.cu",
+      "family": "attention_support",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_attn/utils.h",
+      "family": "attention_support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/fused_rope/fused_mla_kv_rope_mxfp8.cu",
+      "family": "rope",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_rope/fused_rope.cu",
+      "family": "rope",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_router/async_loader.h",
+      "family": "router",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/fused_router/fused_moe_aux_loss.cu",
+      "family": "router",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_router/fused_score_for_moe_aux_loss.cu",
+      "family": "router",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_router/fused_topk_with_aux_loss_scores.cu",
+      "family": "router",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_router/fused_topk_with_score_function.cu",
+      "family": "router",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_router/utils.h",
+      "family": "router",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/fused_softmax/scaled_aligned_causal_masked_softmax.cu",
+      "family": "softmax",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_softmax/scaled_masked_softmax.cu",
+      "family": "softmax",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/fused_softmax/scaled_upper_triang_masked_softmax.cu",
+      "family": "softmax",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/gemm/config.cpp",
+      "family": "gemm",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/gemm/config.h",
+      "family": "gemm",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/gemm/cublaslt_batched_gemm.cu",
+      "family": "gemm",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/gemm/cublaslt_gemm.cu",
+      "family": "gemm",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/gemm/cublaslt_grouped_gemm.cu",
+      "family": "gemm",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/gemm/cutlass_grouped_gemm.cu",
+      "family": "gemm",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/gemm/cutlass_grouped_gemm.cuh",
+      "family": "gemm",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/hadamard_transform/customized_pipeline.cuh",
+      "family": "hadamard",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/hadamard_transform/graph_safe_group_hadamard_transform.cu",
+      "family": "hadamard",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/hadamard_transform/graph_safe_group_row_cast_col_hadamard_transform_cast_fusion.cu",
+      "family": "hadamard",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/hadamard_transform/group_hadamard_transform.cu",
+      "family": "hadamard",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/hadamard_transform/group_hadamard_transform_cast_fusion.cu",
+      "family": "hadamard",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/hadamard_transform/group_row_cast_col_hadamard_transform_cast_fusion.cu",
+      "family": "hadamard",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/hadamard_transform/hadamard_transform.cu",
+      "family": "hadamard",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/hadamard_transform/hadamard_transform_cast_fusion.cu",
+      "family": "hadamard",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/hadamard_transform/hadamard_transform_utils.cuh",
+      "family": "hadamard",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/hadamard_transform/row_cast_col_hadamard_transform_cast_fusion.cu",
+      "family": "hadamard",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/activation.h",
+      "family": "activation",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/cast.h",
+      "family": "quantization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/cast_transpose_noop.h",
+      "family": "transpose",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/comm_gemm.h",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/comm_gemm_overlap.h",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/comm_window.h",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/cudnn.h",
+      "family": "attention",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/dropout.h",
+      "family": "dropout",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/ep.h",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/fused_attn.h",
+      "family": "attention",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/fused_rope.h",
+      "family": "rope",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/fused_router.h",
+      "family": "router",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/gemm.h",
+      "family": "gemm",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/hadamard_transform.h",
+      "family": "hadamard",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/multi_stream.h",
+      "family": "gemm",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/multi_tensor.h",
+      "family": "multi_tensor",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/newton_schulz.h",
+      "family": "optimizer",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/normalization.h",
+      "family": "normalization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/nvfp4/4over6.h",
+      "family": "quantization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/padding.h",
+      "family": "padding",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/permutation.h",
+      "family": "permutation",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/recipe.h",
+      "family": "recipe_stats",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/softmax.h",
+      "family": "softmax",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/swizzle.h",
+      "family": "swizzle",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/topk.h",
+      "family": "topk",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/transformer_engine.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/transpose.h",
+      "family": "transpose",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/include/transformer_engine/utils.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/init_python.cpp",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/multi_tensor/adam.cu",
+      "family": "optimizer",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/multi_tensor/compute_scale.cu",
+      "family": "multi_tensor",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/multi_tensor/l2norm.cu",
+      "family": "multi_tensor",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/multi_tensor/multi_tensor_apply.cuh",
+      "family": "multi_tensor",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/multi_tensor/scale.cu",
+      "family": "multi_tensor",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/multi_tensor/sgd.cu",
+      "family": "optimizer",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/newton_schulz/newton_schulz.cpp",
+      "family": "optimizer",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/common.cpp",
+      "family": "normalization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/normalization/common.h",
+      "family": "normalization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/normalization/kernel_params.h",
+      "family": "normalization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/normalization/kernel_traits.h",
+      "family": "normalization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/normalization/layernorm/ln_api.cpp",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/layernorm/ln_bwd_kernels.cuh",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/layernorm/ln_bwd_semi_cuda_kernel.cu",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/layernorm/ln_fwd_cuda_kernel.cu",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/layernorm/ln_fwd_kernels.cuh",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/layernorm/rtc/ln_bwd_kernel.cu",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/layernorm/rtc/ln_fwd_kernel.cu",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/rmsnorm/rmsnorm_api.cpp",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/rmsnorm/rmsnorm_bwd_kernels.cuh",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/rmsnorm/rmsnorm_bwd_semi_cuda_kernel.cu",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/rmsnorm/rmsnorm_fwd_cuda_kernel.cu",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/rmsnorm/rmsnorm_fwd_kernels.cuh",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/rmsnorm/rmsnorm_fwd_mxfp8.cu",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/rmsnorm/rtc/rmsnorm_bwd_kernel.cu",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/rmsnorm/rtc/rmsnorm_fwd_kernel.cu",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/rtc_dispatch.cpp",
+      "family": "normalization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/normalization/rtc_dispatch.h",
+      "family": "normalization",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/nvshmem_api/nvshmem_waitkernel.cu",
+      "family": "communication",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/nvshmem_api/nvshmem_waitkernel.h",
+      "family": "communication",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/nvtx.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/permutation/permutation.cu",
+      "family": "permutation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/recipe/__init__.py",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/recipe/current_scaling.cu",
+      "family": "recipe_stats",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/recipe/delayed_scaling.cu",
+      "family": "recipe_stats",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/recipe/fp8_block_scaling.cu",
+      "family": "recipe_stats",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/recipe/mxfp8_scaling.cu",
+      "family": "recipe_stats",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/recipe/nvfp4.cu",
+      "family": "recipe_stats",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/recipe/recipe_common.cuh",
+      "family": "recipe_stats",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/swizzle/swizzle.cu",
+      "family": "swizzle",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/swizzle/swizzle_block_scaling.cu",
+      "family": "swizzle",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transformer_engine.cpp",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/transpose/cast_transpose.cu",
+      "family": "transpose",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transpose/cast_transpose.h",
+      "family": "transpose",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/transpose/cast_transpose_fusion.cu",
+      "family": "quantization_fusion",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transpose/multi_cast_transpose.cu",
+      "family": "transpose",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transpose/quantize_transpose_square_blockwise.cu",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transpose/quantize_transpose_vector_blockwise.cu",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transpose/quantize_transpose_vector_blockwise_fp4.cu",
+      "family": "quantization",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transpose/rtc/cast_transpose.cu",
+      "family": "transpose",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transpose/rtc/cast_transpose_fusion.cu",
+      "family": "quantization_fusion",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transpose/rtc/swap_first_dims.cu",
+      "family": "transpose",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transpose/rtc/transpose.cu",
+      "family": "transpose",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transpose/swap_first_dims.cu",
+      "family": "transpose",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transpose/transpose.cu",
+      "family": "transpose",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/transpose/transpose.h",
+      "family": "transpose",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/transpose/transpose_fusion.cu",
+      "family": "quantization_fusion",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/triton/__init__.py",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/triton/cross_entropy.py",
+      "family": "cross_entropy",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/triton/dsa_mla_rope.py",
+      "family": "rope",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/triton/grouped_dbias_dscales.py",
+      "family": "permutation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/triton/mhc.py",
+      "family": "mhc",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/triton/mxfp8_bhsd_swizzle.py",
+      "family": "swizzle",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/triton/nvfp4_global_scale.py",
+      "family": "recipe_stats",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/triton/pad.py",
+      "family": "padding",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/triton/permutation.py",
+      "family": "permutation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/tvm_ffi_bridge.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/activation_table.cuh",
+      "family": "initialization",
+      "classification": "initialization"
+    },
+    {
+      "path": "transformer_engine/common/util/cuda_driver.cpp",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/cuda_driver.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/cuda_nvml.cpp",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/cuda_nvml.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/cuda_runtime.cpp",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/cuda_runtime.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/curanddx.hpp",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/cutedsl_utils.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/handle_manager.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/logging.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/math.h",
+      "family": "activation",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/multi_stream.cpp",
+      "family": "gemm",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/multi_stream.h",
+      "family": "gemm",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/padding.cu",
+      "family": "padding",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/util/ptx.cuh",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/ptx_arch_spec.cuh",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/pybind_helper.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/rtc.cpp",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/rtc.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/shared_lib_wrapper.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/splits_to_offsets.cu",
+      "family": "metadata",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/util/standalone_topk.cuh",
+      "family": "topk",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/util/string.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/system.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/topk.cu",
+      "family": "topk",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/util/type_extrema.h",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/util/utils.cu",
+      "family": "metadata",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/util/vectorized_pointwise.h",
+      "family": "activation",
+      "classification": "device"
+    },
+    {
+      "path": "transformer_engine/common/utils.cuh",
+      "family": "support",
+      "classification": "support"
+    },
+    {
+      "path": "transformer_engine/common/utils.py",
+      "family": "support",
+      "classification": "support"
+    }
+  ],
+  "families": [
+    {
+      "min_gpus": 1,
+      "id": "activation",
+      "status": "representative",
+      "operations": [
+        "GELU/GEGLU, quick GELU/QGEGLU, ReLU/ReGLU, squared ReLU/SReGLU, SiLU/SwiGLU, GLU forward and backward"
+      ],
+      "planned_variants": [
+        "FP16/FP32 and quantized outputs",
+        "SiTUGLU, clamped/row-scaled activations and dscale",
+        "grouped activations",
+        "CUDA/CuTeDSL dispatch, interleaved GLU"
+      ],
+      "sources": [
+        "transformer_engine/common/activation",
+        "transformer_engine/common/CuTeDSL/activations.py"
+      ],
+      "correctness": [
+        "tests/cpp/operator/test_act.cu",
+        "tests/pytorch/test_fusible_ops.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "normalization",
+      "status": "representative",
+      "operations": [
+        "LayerNorm and RMSNorm forward/backward"
+      ],
+      "planned_variants": [
+        "RMSNorm backward+add",
+        "quantized output and zero-centered gamma",
+        "CUDA/NVRTC/cuDNN backend and MXFP8 special path",
+        "wide/unaligned dimensions"
+      ],
+      "sources": [
+        "transformer_engine/common/normalization"
+      ],
+      "correctness": [
+        "tests/cpp/operator/test_normalization.cu",
+        "tests/cpp/operator/test_normalization_mxfp8.cu",
+        "tests/pytorch/mxfp8/test_mxfp8_rmsnorm_fwd.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "softmax",
+      "status": "representative",
+      "operations": [
+        "scaled softmax and upper-triangular causal softmax forward/backward"
+      ],
+      "planned_variants": [
+        "explicit mask and aligned causal forward",
+        "FP16",
+        "masked backward aliases share scaled backward; do not duplicate identical dispatch"
+      ],
+      "sources": [
+        "transformer_engine/common/fused_softmax"
+      ],
+      "correctness": [
+        "tests/cpp/operator/test_softmax.cu",
+        "tests/cpp/operator/test_causal_softmax.cu"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "quantization",
+      "status": "representative",
+      "operations": [
+        "quantize/dequantize FP8 delayed/current, FP8 block scaling, MXFP8 and NVFP4"
+      ],
+      "planned_variants": [
+        "rowwise/columnwise/both and 1D/2D block",
+        "CUDA/CuTeDSL specialized kernels, compact/swizzled scales",
+        "allocating/preallocated/noop",
+        "NVFP4 RHT/post-RHT amax/stochastic/4over6/UE5M3",
+        "dequantize exact independent format decoder"
+      ],
+      "sources": [
+        "transformer_engine/common/cast",
+        "transformer_engine/common/transpose/quantize_transpose_square_blockwise.cu",
+        "transformer_engine/common/transpose/quantize_transpose_vector_blockwise.cu",
+        "transformer_engine/common/transpose/quantize_transpose_vector_blockwise_fp4.cu",
+        "transformer_engine/common/CuTeDSL/cast/mxfp8"
+      ],
+      "correctness": [
+        "tests/pytorch/test_quantized_tensor.py",
+        "tests/pytorch/test_float8_current_scaling_exact.py",
+        "tests/pytorch/test_float8_blockwise_scaling_exact.py",
+        "tests/pytorch/nvfp4/test_nvfp4_quantize_exact.py",
+        "tests/pytorch/mxfp8/test_mxfp8_cutedsl_backend.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "grouped_quantization",
+      "status": "planned",
+      "operations": [
+        "group quantize/dequantize and requantize",
+        "split/multi-tensor quantize",
+        "grouped bias-gradient quantize and scaled activation fusion"
+      ],
+      "planned_variants": [
+        "list and device metadata, equal/uneven/empty expert segments",
+        "current FP8/MXFP8/block FP8/NVFP4",
+        "compact/swizzled scales and graph-safe metadata"
+      ],
+      "sources": [
+        "transformer_engine/common/cast/cast_grouped.cu",
+        "transformer_engine/common/cast/cast_grouped_dbias.cu",
+        "transformer_engine/common/cast/mxfp8/requantize_mxfp8.cu"
+      ],
+      "correctness": [
+        "tests/pytorch/test_grouped_tensor.py",
+        "tests/pytorch/mxfp8/test_mxfp8_group_quantize_graph_safe.py",
+        "tests/pytorch/mxfp8/test_mxfp8_requantize_cutedsl.py",
+        "tests/pytorch/nvfp4/test_nvfp4_group_quantize_graph_safe.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "quantization_fusion",
+      "status": "planned",
+      "operations": [
+        "dbias+quantize",
+        "activation derivative+dbias+quantize",
+        "cast-transpose with derivative and/or dbias"
+      ],
+      "planned_variants": [
+        "activation/recipe/output layout",
+        "single/grouped/multi-tensor"
+      ],
+      "sources": [
+        "transformer_engine/common/cast/cast_dbias.cu",
+        "transformer_engine/common/transpose/cast_transpose_fusion.cu",
+        "transformer_engine/common/transpose/transpose_fusion.cu"
+      ],
+      "correctness": [
+        "tests/cpp/operator/test_cast_dbias.cu",
+        "tests/cpp/operator/test_cast_dbias_dgelu.cu",
+        "tests/cpp/operator/test_cast_transpose_dbias_dgelu.cu"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "recipe_stats",
+      "status": "representative",
+      "operations": [
+        "amax"
+      ],
+      "planned_variants": [
+        "grouped amax, scale and inverse generation",
+        "delayed-history update",
+        "local partial-amax/partial-cast for distributed weights",
+        "NVFP4 block/global/fused scale and FP8 expansion",
+        "Triton global-scale pair"
+      ],
+      "sources": [
+        "transformer_engine/common/recipe",
+        "transformer_engine/common/triton/nvfp4_global_scale.py"
+      ],
+      "correctness": [
+        "tests/pytorch/test_recipe.py",
+        "tests/pytorch/test_partial_cast.py",
+        "tests/pytorch/nvfp4/test_nvfp4_global_scale.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "transpose",
+      "status": "representative",
+      "operations": [
+        "FP8 byte transpose",
+        "swap first dimensions"
+      ],
+      "planned_variants": [
+        "plain precision transpose",
+        "cast-transpose",
+        "multi-cast-transpose",
+        "packed NVFP4 data/scale transpose",
+        "static/NVRTC dispatch and boundary shapes"
+      ],
+      "sources": [
+        "transformer_engine/common/transpose"
+      ],
+      "correctness": [
+        "tests/cpp/operator/test_transpose.cu",
+        "tests/cpp/operator/test_swap_first_dims.cu",
+        "tests/cpp/operator/test_multi_cast_transpose.cu"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "swizzle",
+      "status": "planned",
+      "operations": [
+        "scale swizzle/unswizzle",
+        "block-scaling conversion",
+        "batched MXFP8 packing",
+        "BHSD MXFP8 swizzle"
+      ],
+      "planned_variants": [
+        "single/multi/grouped",
+        "row/column and compact/padded scales"
+      ],
+      "sources": [
+        "transformer_engine/common/swizzle",
+        "transformer_engine/common/triton/mxfp8_bhsd_swizzle.py"
+      ],
+      "correctness": [
+        "tests/cpp/operator/test_swizzle.cu",
+        "tests/cpp/operator/test_multi_swizzle.cu",
+        "tests/cpp/operator/test_swizzle_block_scaling.cu",
+        "tests/pytorch/mxfp8/test_swizzle_unpadded_scales.py",
+        "tests/pytorch/attention/test_mxfp8_bhsd_swizzle.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "hadamard",
+      "status": "planned",
+      "operations": [
+        "Hadamard/RHT",
+        "RHT+amax",
+        "RHT+cast and row-cast+column-RHT+cast"
+      ],
+      "planned_variants": [
+        "single/grouped and graph-safe grouped",
+        "swizzle fusion, random-sign and post-RHT amax"
+      ],
+      "sources": [
+        "transformer_engine/common/hadamard_transform"
+      ],
+      "correctness": [
+        "tests/pytorch/nvfp4/test_nvfp4_rht_quantize_exact.py",
+        "tests/pytorch/nvfp4/test_nvfp4_rht_quantize_swizzle_fusion.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "gemm",
+      "status": "representative",
+      "operations": [
+        "prequantized single GEMM TN/NN/NT for fprop/dgrad/wgrad"
+      ],
+      "planned_variants": [
+        "grouped multistream/cuBLASLt/CUTLASS/cuDNN",
+        "strided-batched layouts and scale packing",
+        "FP8 current/block and NVFP4",
+        "bias/GELU/gradient epilogues, alpha/beta/accumulation",
+        "quantize+GEMM separately from prequantized GEMM"
+      ],
+      "sources": [
+        "transformer_engine/common/gemm",
+        "transformer_engine/pytorch/cpp_extensions/gemm.py"
+      ],
+      "correctness": [
+        "tests/pytorch/test_numerics.py",
+        "tests/pytorch/test_float8_blockwise_gemm_exact.py",
+        "tests/pytorch/test_strided_batched_gemm.py",
+        "tests/cpp/operator/test_grouped_gemm.cu"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "attention",
+      "status": "planned",
+      "operations": [
+        "cuDNN fused-attention forward/backward",
+        "FlashAttention and unfused backend integrations"
+      ],
+      "planned_variants": [
+        "BF16/FP16/FP8; QKV layout; packed/unpacked variable lengths",
+        "causal/padding/sliding masks; score modifications; bias; dropout",
+        "GQA/MQA; head dimensions",
+        "backend identity required; module-level DPA representative is cataloged separately"
+      ],
+      "sources": [
+        "transformer_engine/common/fused_attn",
+        "transformer_engine/common/cudnn"
+      ],
+      "correctness": [
+        "tests/pytorch/attention/test_attention.py",
+        "tests/pytorch/attention/test_attention_backend_selection.py",
+        "tests/pytorch/attention/test_flex_attention.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "attention_support",
+      "status": "planned",
+      "operations": [
+        "FA QKV prepare fwd/bwd",
+        "BHSD transpose and last-dimension padding",
+        "KV-cache copy and THD/BSHD conversion",
+        "RNG state, cumulative-to-actual sequence lengths",
+        "local context-parallel split/LSE/output/gradient correction and ordering"
+      ],
+      "planned_variants": [
+        "paged/nonpaged KV cache; layouts/variable lengths",
+        "CP helper kernels may run locally; CP communication requires multi-GPU tier"
+      ],
+      "sources": [
+        "transformer_engine/common/fused_attn/utils.cu",
+        "transformer_engine/common/fused_attn/context_parallel.cu",
+        "transformer_engine/common/fused_attn/kv_cache.cu",
+        "transformer_engine/common/fused_attn/flash_attn.cu"
+      ],
+      "correctness": [
+        "tests/pytorch/attention/test_cp_utils.py",
+        "tests/pytorch/attention/test_kv_cache.py",
+        "tests/pytorch/attention/test_mixed_thd_attention.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "rope",
+      "status": "representative",
+      "operations": [
+        "fused RoPE forward/backward"
+      ],
+      "planned_variants": [
+        "fused QKV RoPE and MLA KV+RoPE+MXFP8",
+        "DSA/MLA Q/KV Triton forward/backward",
+        "sbhd/bshd/thd; starts; interleaving; partial rotary"
+      ],
+      "sources": [
+        "transformer_engine/common/fused_rope",
+        "transformer_engine/common/triton/dsa_mla_rope.py"
+      ],
+      "correctness": [
+        "tests/pytorch/test_fused_rope.py",
+        "tests/pytorch/attention/test_fused_mla.py",
+        "tests/pytorch/test_dsv4_attention.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "dropout",
+      "status": "representative",
+      "operations": [
+        "dropout forward/backward with packed mask"
+      ],
+      "planned_variants": [
+        "FP16 and FP8 input",
+        "bias+dropout+residual fusion"
+      ],
+      "sources": [
+        "transformer_engine/common/dropout/dropout.cu",
+        "transformer_engine/pytorch/jit.py"
+      ],
+      "correctness": [
+        "tests/pytorch/test_fusible_ops.py",
+        "tests/pytorch/test_jit.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "jit_pointwise",
+      "status": "planned",
+      "operations": [
+        "bias+GELU forward and derivative",
+        "L2 normalization forward/backward",
+        "bias+dropout+residual fusion"
+      ],
+      "planned_variants": [
+        "training/inference and dtype",
+        "torch.compile/JIT warm-state dispatch; no compilation in steady-state timing"
+      ],
+      "sources": [
+        "transformer_engine/pytorch/jit.py"
+      ],
+      "correctness": [
+        "tests/pytorch/test_jit.py",
+        "tests/pytorch/test_fusible_ops.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "router",
+      "status": "representative",
+      "operations": [
+        "pre-softmax top-k scores/routing forward/backward"
+      ],
+      "planned_variants": [
+        "sigmoid/sqrtsoftplus/group-limited score",
+        "bytemap/bitmap/dense-index output",
+        "QB histogram two-kernel/fused-atomic",
+        "score-for-aux and aux loss fwd/bwd; fused topk+aux scores",
+        "deterministic reduction and graph-safe total-token count"
+      ],
+      "sources": [
+        "transformer_engine/common/fused_router"
+      ],
+      "correctness": [
+        "tests/pytorch/test_fused_router.py",
+        "tests/cpp/operator/test_fused_moe_aux_loss.cpp"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "permutation",
+      "status": "representative",
+      "operations": [
+        "mask-map permutation and unpermutation with precomputed row map"
+      ],
+      "planned_variants": [
+        "row-map creation",
+        "index-map CUDA/CUB path",
+        "probability and dprob fusion",
+        "pad/drop tokens, chunk-sort map/data/probability",
+        "grouped dbias/dscales"
+      ],
+      "sources": [
+        "transformer_engine/common/permutation",
+        "transformer_engine/common/triton/permutation.py",
+        "transformer_engine/common/triton/grouped_dbias_dscales.py"
+      ],
+      "correctness": [
+        "tests/pytorch/test_permutation.py",
+        "tests/pytorch/test_grouped_mlp.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "cross_entropy",
+      "status": "planned",
+      "operations": [
+        "local cross-entropy forward/backward",
+        "tensor-parallel pre/post kernels"
+      ],
+      "planned_variants": [
+        "argmax, label smoothing, ignore index and overwrite-input",
+        "TP collectives in multi-GPU tier"
+      ],
+      "sources": [
+        "transformer_engine/common/triton/cross_entropy.py"
+      ],
+      "correctness": [
+        "tests/pytorch/test_cross_entropy.py",
+        "tests/pytorch/distributed/test_parallel_cross_entropy.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "mhc",
+      "status": "planned",
+      "operations": [
+        "projection forward/dx/dphi",
+        "scale forward/backward",
+        "Sinkhorn forward/backward",
+        "aggregate and expand-combine forward/backward"
+      ],
+      "planned_variants": [
+        "recompute, split-K, TMA; FP32/BF16",
+        "composed mHC macro"
+      ],
+      "sources": [
+        "transformer_engine/common/triton/mhc.py"
+      ],
+      "correctness": [
+        "tests/pytorch/test_mhc.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "optimizer",
+      "status": "planned",
+      "operations": [
+        "Adam/AdamW, SGD",
+        "Newton-Schulz"
+      ],
+      "planned_variants": [
+        "remainder/FP8/capturable/master optimizer kernels",
+        "local vs distributed Newton-Schulz",
+        "public optimizer.step macro with independent state reference"
+      ],
+      "sources": [
+        "transformer_engine/common/multi_tensor/adam.cu",
+        "transformer_engine/common/multi_tensor/sgd.cu",
+        "transformer_engine/common/newton_schulz"
+      ],
+      "correctness": [
+        "tests/pytorch/test_fused_optimizer.py",
+        "tests/pytorch/distributed/test_newton_schulz.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "multi_tensor",
+      "status": "representative",
+      "operations": [
+        "multi-tensor scale",
+        "multi-tensor L2 norm"
+      ],
+      "planned_variants": [
+        "unscale+L2",
+        "tensor-valued scale",
+        "scale/inverse/E8M0 generation",
+        "tensor-list count/chunk sizes/dtypes/noop"
+      ],
+      "sources": [
+        "transformer_engine/common/multi_tensor"
+      ],
+      "correctness": [
+        "tests/pytorch/test_multi_tensor.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "padding",
+      "status": "representative",
+      "operations": [
+        "multi-row padding/unpadding"
+      ],
+      "planned_variants": [
+        "scale padding",
+        "FP16/FP32 and zero-length segments"
+      ],
+      "sources": [
+        "transformer_engine/common/util/padding.cu",
+        "transformer_engine/common/triton/pad.py"
+      ],
+      "correctness": [
+        "tests/cpp/operator/test_multi_padding.cu",
+        "tests/cpp/operator/test_multi_unpadding.cu"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "metadata",
+      "status": "representative",
+      "operations": [
+        "split sizes to offsets"
+      ],
+      "planned_variants": [
+        "2D/multi scan and aligned splits",
+        "host-pointer pack/copy kernels",
+        "memset"
+      ],
+      "sources": [
+        "transformer_engine/common/util/splits_to_offsets.cu",
+        "transformer_engine/common/util/utils.cu",
+        "transformer_engine/common/common.cu"
+      ],
+      "correctness": [
+        "tests/cpp/operator/test_splits_to_offsets.cu",
+        "tests/cpp/operator/test_memset.cu"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "topk",
+      "status": "planned",
+      "operations": [
+        "standalone top-k"
+      ],
+      "planned_variants": [
+        "segmented/ragged lengths and boundary k",
+        "add independent torch.topk reference; no dedicated standalone correctness file identified"
+      ],
+      "sources": [
+        "transformer_engine/common/util/topk.cu",
+        "transformer_engine/common/util/standalone_topk.cuh"
+      ],
+      "correctness": []
+    },
+    {
+      "min_gpus": 2,
+      "id": "communication",
+      "status": "distributed",
+      "operations": [
+        "NCCL EP prepare/dispatch/combine and backward",
+        "userbuffer AG/RS/GEMM overlap",
+        "NVSHMEM send/wait",
+        "distributed Newton-Schulz",
+        "TP/SP/CP collectives"
+      ],
+      "planned_variants": [
+        "single-node topology/ranks; native capability gates; BF16/FP8",
+        "no world-size-one replacement for communication"
+      ],
+      "sources": [
+        "transformer_engine/common/comm_gemm_overlap",
+        "transformer_engine/common/ep",
+        "transformer_engine/common/nvshmem_api"
+      ],
+      "correctness": [
+        "tests/pytorch/distributed/test_ep.py",
+        "tests/pytorch/distributed/test_comm_gemm_overlap.py",
+        "tests/pytorch/distributed/test_newton_schulz.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "initialization",
+      "status": "initialization",
+      "operations": [
+        "activation lookup table creation",
+        "runtime compilation, library plans and allocator warmup"
+      ],
+      "planned_variants": [
+        "separate cold-start experiment, excluded from steady-state numbers"
+      ],
+      "sources": [
+        "transformer_engine/common/activation/activation_table.cu"
+      ],
+      "correctness": [
+        "tests/pytorch/test_fusible_ops.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "support",
+      "status": "support",
+      "operations": [
+        "shared type/dispatch/configuration helpers without standalone compute"
+      ],
+      "planned_variants": [],
+      "sources": [
+        "transformer_engine/common"
+      ],
+      "correctness": []
+    },
+    {
+      "min_gpus": 1,
+      "id": "macro_module",
+      "status": "representative",
+      "operations": [
+        "Linear, GroupedLinear/list and graph-safe splits",
+        "LayerNorm, RMSNorm, LayerNormLinear, LayerNormMLP",
+        "DotProductAttention"
+      ],
+      "planned_variants": [
+        "FP8 delayed/current/block, MXFP8, NVFP4",
+        "inference vs training-forward vs isolated backward vs fwd+bwd",
+        "BatchedLinear; MultiheadAttention; TransformerLayer",
+        "linear attention GDN/GDN2/GDP/KDA and fused MLA",
+        "bias/activation/norm/cache/backend variants",
+        "router/permute/grouped-MLP chain; cross-entropy; optimizer macros"
+      ],
+      "sources": [
+        "transformer_engine/pytorch/module",
+        "transformer_engine/pytorch/attention"
+      ],
+      "correctness": [
+        "tests/pytorch/test_numerics.py",
+        "tests/pytorch/test_sanity.py",
+        "tests/pytorch/attention/test_attention.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "macro_sequential",
+      "status": "representative",
+      "operations": [
+        "Linear",
+        "LayerNorm-Linear-GELU-Linear",
+        "GroupedLinear-GELU-GroupedLinear"
+      ],
+      "planned_variants": [
+        "norm-linear; linear-bias-activation/add; linear-scale-add",
+        "backward activation+bias and add+RMSNorm fusions",
+        "grouped GLU/scaled/router-probability and quantized MLP",
+        "quantize placement, dropout, L2 normalization",
+        "distributed dispatch/combine/userbuffer compositions"
+      ],
+      "sources": [
+        "transformer_engine/pytorch/ops"
+      ],
+      "correctness": [
+        "tests/pytorch/test_fusible_ops.py",
+        "tests/pytorch/test_grouped_mlp.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
+      "id": "macro_control",
+      "status": "control",
+      "operations": [
+        "12 Identity Sequential operations for CPU dispatch/fuser overhead"
+      ],
+      "planned_variants": [
+        "Reshape/MakeExtraOutput and autocast context controls"
+      ],
+      "sources": [
+        "transformer_engine/pytorch/ops/basic/identity.py",
+        "transformer_engine/pytorch/ops/fuser.py"
+      ],
+      "correctness": [
+        "tests/pytorch/test_fusible_ops.py"
+      ]
+    }
+  ],
+  "implemented_cases": [
+    {
+      "name": "micro.gelu.fwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.gelu.bwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.geglu.fwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.geglu.bwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.qgelu.fwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.qgelu.bwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.qgeglu.fwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.qgeglu.bwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.relu.fwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.relu.bwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.reglu.fwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.reglu.bwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.srelu.fwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.srelu.bwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.sreglu.fwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.sreglu.bwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.silu.fwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.silu.bwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.swiglu.fwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.swiglu.bwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.glu.fwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.glu.bwd.bf16",
+      "family": "activation"
+    },
+    {
+      "name": "micro.layernorm.fwd.bf16",
+      "family": "normalization"
+    },
+    {
+      "name": "micro.layernorm.bwd.bf16",
+      "family": "normalization"
+    },
+    {
+      "name": "micro.rmsnorm.fwd.bf16",
+      "family": "normalization"
+    },
+    {
+      "name": "micro.rmsnorm.bwd.bf16",
+      "family": "normalization"
+    },
+    {
+      "name": "micro.scaled_softmax.fwd.bf16",
+      "family": "softmax"
+    },
+    {
+      "name": "micro.scaled_softmax.bwd.bf16",
+      "family": "softmax"
+    },
+    {
+      "name": "micro.causal_softmax.fwd.bf16",
+      "family": "softmax"
+    },
+    {
+      "name": "micro.causal_softmax.bwd.bf16",
+      "family": "softmax"
+    },
+    {
+      "name": "micro.quantize.fwd.fp8_delayed",
+      "family": "quantization"
+    },
+    {
+      "name": "micro.dequantize.fwd.fp8_delayed",
+      "family": "quantization"
+    },
+    {
+      "name": "micro.quantize.fwd.fp8_current",
+      "family": "quantization"
+    },
+    {
+      "name": "micro.dequantize.fwd.fp8_current",
+      "family": "quantization"
+    },
+    {
+      "name": "micro.quantize.fwd.mxfp8",
+      "family": "quantization"
+    },
+    {
+      "name": "micro.dequantize.fwd.mxfp8",
+      "family": "quantization"
+    },
+    {
+      "name": "micro.quantize.fwd.fp8_block",
+      "family": "quantization"
+    },
+    {
+      "name": "micro.dequantize.fwd.fp8_block",
+      "family": "quantization"
+    },
+    {
+      "name": "micro.quantize.fwd.nvfp4",
+      "family": "quantization"
+    },
+    {
+      "name": "micro.dequantize.fwd.nvfp4",
+      "family": "quantization"
+    },
+    {
+      "name": "micro.gemm.fwd.bf16",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.gemm.dgrad.bf16",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.gemm.wgrad.bf16",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.gemm.fwd.fp8_delayed",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.gemm.dgrad.fp8_delayed",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.gemm.wgrad.fp8_delayed",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.gemm.fwd.mxfp8",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.gemm.dgrad.mxfp8",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.gemm.wgrad.mxfp8",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.amax.fwd.bf16",
+      "family": "recipe_stats"
+    },
+    {
+      "name": "micro.fp8_transpose.fwd.fp8_storage",
+      "family": "transpose"
+    },
+    {
+      "name": "micro.swap_first_dims.fwd.bf16",
+      "family": "transpose"
+    },
+    {
+      "name": "micro.padding.fwd.bf16",
+      "family": "padding"
+    },
+    {
+      "name": "micro.unpadding.fwd.bf16",
+      "family": "padding"
+    },
+    {
+      "name": "micro.splits_to_offsets.fwd.int64",
+      "family": "metadata"
+    },
+    {
+      "name": "micro.multi_tensor_scale.fwd.bf16",
+      "family": "multi_tensor"
+    },
+    {
+      "name": "micro.multi_tensor_l2norm.fwd.bf16",
+      "family": "multi_tensor"
+    },
+    {
+      "name": "micro.permute_mask.fwd.bf16",
+      "family": "permutation"
+    },
+    {
+      "name": "micro.unpermute_mask.fwd.bf16",
+      "family": "permutation"
+    },
+    {
+      "name": "micro.dropout.fwd.bf16",
+      "family": "dropout"
+    },
+    {
+      "name": "micro.dropout.bwd.bf16",
+      "family": "dropout"
+    },
+    {
+      "name": "micro.rope.fwd.bf16",
+      "family": "rope"
+    },
+    {
+      "name": "micro.rope.bwd.bf16",
+      "family": "rope"
+    },
+    {
+      "name": "micro.router_topk.fwd.fp32",
+      "family": "router"
+    },
+    {
+      "name": "micro.router_topk.bwd.fp32",
+      "family": "router"
+    },
+    {
+      "name": "macro.module_linear.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_linear.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_graph_safe.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_graph_safe.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_layernorm.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_layernorm.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_rmsnorm.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_rmsnorm.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_layernorm_linear.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_layernorm_linear.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_layernorm_mlp.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_layernorm_mlp.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_dot_product_attention.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_dot_product_attention.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.sequential_linear.fwd.bf16",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_linear.fwd_bwd.bf16",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_layernorm_mlp.fwd.bf16",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_layernorm_mlp.fwd_bwd.bf16",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_grouped_mlp.fwd.bf16",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_grouped_mlp.fwd_bwd.bf16",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_identity.fwd.bf16",
+      "family": "macro_control"
+    }
+  ],
+  "deduplication_rules": [
+    "Canonicalize public/C API aliases reaching the same steady-state device dispatch.",
+    "Keep distinct fusion, precision, layout, grouping and backend algorithms as variants.",
+    "Macro and micro overlap is intentional and remains separately measurable.",
+    "Existing source-file changes may introduce new variants without a new path; reviewing and updating planned_variants remains required.",
+    "Source inventory coverage is a mapping check, not evidence of numerical or performance coverage.",
+    "Distributed paths require an explicit single-node multi-GPU tier; world-size-one communication noops are not substitutes.",
+    "Initialization/support sources do not require steady-state kernel cases."
+  ],
+  "shape_profiles": {
+    "cpu": "Smallest validated nonempty shape that preserves the intended kernel/dispatch. Constraints and exact shapes are in each result; queue-blocking checks remain required.",
+    "gpu": "Representative bandwidth/compute workload; add explicit boundary or workload shapes to investigate a dispatch change.",
+    "dimensions_by_recipe": {
+      "fp8_delayed": 16,
+      "fp8_current": 16,
+      "mxfp8": 32,
+      "fp8_block": 128,
+      "nvfp4": 32
+    },
+    "notes": [
+      "These recipe dimensions describe initial cases, not universal API requirements.",
+      "NVFP4 initial quantization cases use32x32; particular fused/grouped paths can require128.",
+      "Grouped scaled SwiGLU requires128 rows per active expert and hidden multiple128.",
+      "Causal softmax CPU uses sequence2 and128 attention batches to satisfy128-thread block dispatch.",
+      "Empty controls must be explicitly named; they do not replace nonempty compute benchmarks."
+    ]
+  }
+}
