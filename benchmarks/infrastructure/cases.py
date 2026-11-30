@@ -6,9 +6,9 @@ from pathlib import Path
 
 from macro_cases import MACRO_CASES, prepare_macro_case
 from micro_cases import MICRO_CASES, prepare_micro_case
+from weight_cache_cases import WEIGHT_CACHE_CASES, prepare_weight_cache_case
 
-
-CASES = MICRO_CASES + MACRO_CASES
+CASES = MICRO_CASES + MACRO_CASES + WEIGHT_CACHE_CASES
 
 
 def select_cases(patterns=(), level="all", changed=()):
@@ -52,6 +52,8 @@ def select_cases(patterns=(), level="all", changed=()):
 
 def prepare_case(spec, profile):
     """Import and initialize only the selected operation."""
+    if spec in WEIGHT_CACHE_CASES:
+        return prepare_weight_cache_case(spec, profile)
     if spec.level == "micro":
         return prepare_micro_case(spec, profile)
     return prepare_macro_case(spec, profile)

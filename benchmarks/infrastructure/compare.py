@@ -7,7 +7,6 @@ from pathlib import Path
 import statistics
 import sys
 
-
 ENVIRONMENT_FIELDS = {
     "hostname",
     "cpu_model",
@@ -195,6 +194,8 @@ def _validate_artifact(artifact, label):
             continue
         if not isinstance(row.get("metadata"), dict):
             problems.append(f"{location}: successful results require workload metadata")
+        if not isinstance(row.get("implementation", {}), dict):
+            problems.append(f"{location}: implementation details must be an object")
         metrics = row.get("metrics")
         if not isinstance(metrics, dict) or set(metrics) != TARGET_METRICS[target]:
             problems.append(f"{location}: metrics do not match the {target} measurement method")
@@ -219,6 +220,7 @@ def compare_artifacts(baseline, candidate, allow_environment_changes=()):
         "allowed_environment_changes": sorted(allowed),
         "environment_changes": [],
         "informational_changes": [],
+        "implementation_changes": [],
         "incompatibilities": baseline_problems + candidate_problems,
         "unavailable": [],
         "comparisons": [],
@@ -284,6 +286,15 @@ def compare_artifacts(baseline, candidate, allow_environment_changes=()):
         if baseline_row["metadata"] != candidate_row["metadata"]:
             problems.append(f"{key[0]} / {key[1]}: workload metadata differs")
             continue
+        if baseline_row.get("implementation", {}) != candidate_row.get("implementation", {}):
+            report["implementation_changes"].append(
+                {
+                    "case": key[0],
+                    "target": key[1],
+                    "baseline": baseline_row.get("implementation", {}),
+                    "candidate": candidate_row.get("implementation", {}),
+                }
+            )
         if not global_compatible:
             continue
         for metric in sorted(TARGET_METRICS[key[1]]):

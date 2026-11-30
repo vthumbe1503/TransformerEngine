@@ -35,3 +35,4 @@ class PreparedCase:
     metadata: dict = field(default_factory=dict)
     reset: Callable[[], None] = no_reset
     graph_safe: bool = True
+    implementation: dict = field(default_factory=dict)

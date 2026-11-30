@@ -158,6 +158,30 @@ def test_dependency_difference_requires_explicit_recorded_override(artifact):
     ]
 
 
+def test_implementation_changes_preserve_strict_workload_checks(artifact):
+    candidate = deepcopy(artifact)
+    artifact["results"][0]["implementation"] = {"cache_api_available": False}
+    candidate["results"][0]["implementation"] = {"cache_api_available": True}
+    report = compare_artifacts(artifact, candidate)
+    assert report["ok"]
+    assert report["implementation_changes"] == [
+        {
+            "case": "micro.activation",
+            "target": "gpu",
+            "baseline": {"cache_api_available": False},
+            "candidate": {"cache_api_available": True},
+        }
+    ]
+    candidate["results"][0]["metadata"]["shapes"] = [[32, 32]]
+    assert not compare_artifacts(artifact, candidate)["ok"]
+
+
+def test_rejects_invalid_implementation_details(artifact):
+    candidate = deepcopy(artifact)
+    candidate["results"][0]["implementation"] = True
+    assert not compare_artifacts(artifact, candidate)["ok"]
+
+
 @pytest.mark.parametrize(
     "field", ["gpu", "cpu_model", "affinity", "benchmark_sha256", "gpu_configuration"]
 )

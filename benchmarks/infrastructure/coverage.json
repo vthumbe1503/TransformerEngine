@@ -2138,6 +2138,106 @@
   ],
   "implemented_cases": [
     {
+      "name": "macro.sequential_weight_cache_linear.fwd.mxfp8",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_linear.fwd.mxfp8_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_linear.fwd_bwd.mxfp8",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_linear.fwd_bwd.mxfp8_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_discrete.fwd.mxfp8",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_discrete.fwd.mxfp8_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_discrete.fwd_bwd.mxfp8",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_discrete.fwd_bwd.mxfp8_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_packed.fwd.mxfp8",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_packed.fwd.mxfp8_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_packed.fwd_bwd.mxfp8",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_packed.fwd_bwd.mxfp8_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_mlp_discrete.fwd.mxfp8",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_mlp_discrete.fwd.mxfp8_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_mlp_discrete.fwd_bwd.mxfp8",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_mlp_discrete.fwd_bwd.mxfp8_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_mlp_packed.fwd.mxfp8",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_mlp_packed.fwd.mxfp8_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_mlp_packed.fwd_bwd.mxfp8",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_mlp_packed.fwd_bwd.mxfp8_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "micro.weight_swizzle_single.fwd.mxfp8",
+      "family": "swizzle"
+    },
+    {
+      "name": "micro.weight_swizzle_compact.fwd.mxfp8",
+      "family": "swizzle"
+    },
+    {
+      "name": "micro.weight_swizzle_multi.fwd.mxfp8",
+      "family": "swizzle"
+    },
+    {
+      "name": "micro.weight_swizzle_grouped.fwd.mxfp8",
+      "family": "swizzle"
+    },
+    {
+      "name": "micro.weight_swizzle_discrete_ptrs.fwd.mxfp8",
+      "family": "swizzle"
+    },
+    {
       "name": "micro.gelu.fwd.bf16",
       "family": "activation"
     },

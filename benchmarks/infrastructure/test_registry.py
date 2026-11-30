@@ -10,7 +10,6 @@ import pytest
 from cases import CASES, select_cases
 from run import check_coverage
 
-
 DIRECTORY = Path(__file__).resolve().parent
 ROOT = DIRECTORY.parents[1]
 
@@ -67,3 +66,12 @@ def test_catalog_and_registry_agree():
 def test_discovery_does_not_import_gpu_libraries():
     script = "import cases, sys; assert 'torch' not in sys.modules; assert cases.CASES"
     subprocess.run([sys.executable, "-c", script], cwd=DIRECTORY, check=True)
+
+
+def test_weight_caching_selects_fused_grouped_and_swizzle_paths():
+    selected = select_cases(changed=("transformer_engine/pytorch/ops/op.py",))
+    names = {case.name for case in selected}
+    assert "macro.sequential_weight_cache_mlp_discrete.fwd_bwd.mxfp8" in names
+    assert "macro.sequential_weight_cache_mlp_packed.fwd_bwd.mxfp8_primary" in names
+    assert "micro.weight_swizzle_discrete_ptrs.fwd.mxfp8" in names
+    assert "micro.weight_swizzle_compact.fwd.mxfp8" in names

@@ -179,6 +179,7 @@ def main():
                 torch.manual_seed(args.seed)
                 prepared = prepare_case(spec, target)
                 row["metadata"] = prepared.metadata
+                row["implementation"] = prepared.implementation
                 warmup(prepared, torch, args.warmup)
                 if target == "gpu":
                     row["metrics"] = measure_graph(prepared, torch, args.samples, args.graph_calls)

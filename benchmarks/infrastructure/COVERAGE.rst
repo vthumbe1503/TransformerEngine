@@ -98,7 +98,12 @@ Quantization and data layout
 * **Transpose: representative.** FP8 byte transpose and swap-first-dims.
   Extend to other dtypes, cast-transpose, multi-cast-transpose, FP4 packed
   data/scale transpose, static/NVRTC and boundary shapes.
-* **Swizzle: pending.** Single/multi/grouped swizzle and unswizzle,
+* **Swizzle: representative weight preparation.** Single/multi/grouped MXFP8
+  swizzle and discrete grouped-MLP pointer packing, both orientations, with
+  padded and compact scales. GA4 cases include one refresh and three reuses
+  where the target TE exposes caching; older targets perform four preparations.
+  Independent reshape/permute references check scales after repeated replay.
+  Remaining: unswizzle,
   block-scaling conversion, batched MXFP8 packing, and BHSD scale swizzle.
   Sources: ``common/swizzle`` and ``common/triton/mxfp8_bhsd_swizzle.py``.
 * **Hadamard/RHT: pending.** Standalone, amax, cast, row-cast+column-RHT+cast,

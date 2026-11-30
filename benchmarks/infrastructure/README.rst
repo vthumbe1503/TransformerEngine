@@ -40,6 +40,26 @@ runtime commit; record verified artifact identifiers in the dependency manifest.
 Measurement contracts
 ---------------------
 
+Weight preparation cases
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+``macro.sequential_weight_cache_*`` measures a complete four-microbatch
+accumulation interval, not a reuse-only graph. It covers BasicLinear,
+discrete/packed GroupedLinear, and actual fused ScaledSwiGLU grouped MLP,
+ordinary/primary MXFP8 parameters, and forward/forward-backward. CPU profiles
+retain the same dispatch with minimal dimensions; GPU profiles use DSv3-style
+FC1 ``[4096, 7168]`` and FC2 ``[7168, 2048]`` weights. Fusion is asserted.
+Independent native PyTorch references check outputs and all relevant gradients.
+Signed power-of-two inputs/weights remove operand quantization error; nonlinear
+MLP intermediates retain explicitly bounded FP8 error.
+
+``micro.weight_swizzle_*`` covers single, compact, multi, grouped, and discrete
+pointer-packed row/column preparation. Original compact metadata is preserved
+between invocations so baseline calls cannot accidentally become noops. Both
+levels discover APIs lazily and use equivalent uncached GA4 workloads on older
+TE revisions. Implementation details record whether caching is available. Measurements are
+per full interval, not per microbatch; optimizer execution is excluded.
+
 ``gpu_graph_us`` measures CUDA events captured *inside* one graph containing
 ``--graph-calls`` invocations. This excludes Python replay submission and
 initialization, while retaining the device scheduling and memory traffic of
@@ -87,6 +107,10 @@ software override fields are recorded; they cannot waive hardware or method
 checks. Runs must be complete, with matching requested-result manifests and known
 image and GPU identities. The runner permits exploratory collection without an
 image identity, but such artifacts are not eligible for comparison.
+Implementation details (such as API availability and an adapter's cache policy)
+are reported separately from strict workload metadata. They may differ between
+TE revisions; shapes, recipes, mathematical work, and correctness contracts must
+remain in workload metadata and must match.
 A zero baseline has no defined percentage change. There is no universal
 regression threshold: microsecond kernels require thresholds appropriate to their
 noise and absolute duration. Use repeated A/B ordering for performance conclusions.
