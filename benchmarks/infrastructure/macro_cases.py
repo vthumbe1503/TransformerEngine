@@ -65,6 +65,7 @@ def _dependencies(operation):
         )
     if "grouped" in operation:
         sources += (
+            "transformer_engine/pytorch/_grouped_linear.py",
             "transformer_engine/pytorch/triton/grouped_dbias_dscales.py",
             "transformer_engine/pytorch/tensor/",
         )

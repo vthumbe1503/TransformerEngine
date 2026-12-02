@@ -195,6 +195,24 @@ def _specifications():
                     ["tests/pytorch/test_numerics.py"],
                 )
             )
+    for precision in ("bf16", "mxfp8"):
+        for direction in ("fwd", "dgrad", "wgrad"):
+            for parameter_layout in ("discrete", "packed"):
+                specs.append(
+                    _spec(
+                        f"grouped_gemm_{parameter_layout}",
+                        "gemm",
+                        direction,
+                        precision,
+                        [
+                            "transformer_engine/pytorch/_grouped_linear.py",
+                            "transformer_engine/pytorch/module/grouped_linear.py",
+                            "transformer_engine/pytorch/ops/basic/grouped_linear.py",
+                            "transformer_engine/pytorch/cpp_extensions/gemm.py",
+                        ],
+                        ["tests/pytorch/test_grouped_linear.py"],
+                    )
+                )
     simple = (
         ("amax", "recipe_stats", "fwd", "bf16", "recipe/current_scaling.cu", "test_recipe.py"),
         (
@@ -471,7 +489,10 @@ def _softmax(spec, profile):
             scale=scale,
             causal=causal,
             backend="TE CUDA",
-            shape_constraint="causal batch divisible by 128 at sequence 2; scaled queries divisible by 8 at key length 32",
+            shape_constraint=(
+                "causal batch divisible by 128 at sequence 2; scaled queries divisible by 8 at key"
+                " length 32"
+            ),
         ),
     )
 
@@ -554,6 +575,8 @@ def _quantization(spec, profile):
 
 
 def _gemm(spec, profile):
+    if "grouped_gemm_" in spec.name:
+        return _grouped_gemm(spec, profile)
     torch, te, tex = _imports()
     from transformer_engine.pytorch.cpp_extensions import general_gemm
 
@@ -595,6 +618,137 @@ def _gemm(spec, profile):
             allocation="preallocated output",
             prequantized=True,
             validation="FP32 matmul of the actual quantized operands",
+        ),
+    )
+
+
+def _grouped_gemm(spec, profile):
+    """Isolate grouped GEMM with packed or discrete expert parameters."""
+    torch, _, tex = _imports()
+    from transformer_engine.common.recipe import MXFP8BlockScaling
+    from transformer_engine.pytorch.cpp_extensions import general_grouped_gemm_for_grouped_tensor
+    from transformer_engine.pytorch.module.grouped_linear import (
+        is_module_grouped_tensor_path_supported,
+    )
+    from transformer_engine.pytorch.tensor import MXFP8Quantizer
+    from transformer_engine.pytorch.tensor.grouped_tensor import GroupedTensorStorage
+
+    quantized = spec.precision == "mxfp8"
+    recipe = MXFP8BlockScaling() if quantized else None
+    dtype = torch.bfloat16
+    if not is_module_grouped_tensor_path_supported(recipe, dtype):
+        raise UnsupportedCase("Requested grouped-tensor GEMM path is unavailable")
+    groups = 2
+    rows, columns, inner = (
+        ((128, 128, 128) if quantized else (1, 32, 32)) if profile == "cpu" else (256, 4096, 7168)
+    )
+    layout = {"fwd": "TN", "dgrad": "NN", "wgrad": "NT"}[spec.direction]
+    discrete = "grouped_gemm_discrete" in spec.name
+
+    def signed_values(shape):
+        return (torch.randint(0, 2, shape, device="cuda").to(dtype) * 2 - 1) / 8
+
+    first_shape = (rows, inner) if layout == "NT" else (columns, inner)
+    second_shape = (rows, inner if layout == "TN" else columns)
+    first_values = [signed_values(first_shape) for _ in range(groups)]
+    second_values = [signed_values(second_shape) for _ in range(groups)]
+    references = [
+        (second.float().T if layout == "NT" else second.float())
+        @ (first.float().T if layout == "TN" else first.float())
+        for first, second in zip(first_values, second_values, strict=True)
+    ]
+
+    def operand(values, rowwise, columnwise, as_discrete=False, varying=False):
+        quantizer = None
+        if quantized:
+            quantizer = MXFP8Quantizer(
+                tex.DType.kFloat8E4M3, rowwise=rowwise, columnwise=columnwise
+            )
+            quantizer.optimize_for_gemm = True
+        if as_discrete:
+            return [quantizer(value) for value in values] if quantized else values
+        data = torch.cat(values, dim=0)
+        first_dims = (
+            torch.full((groups,), values[0].shape[0], dtype=torch.int64, device="cuda")
+            if varying
+            else None
+        )
+        if quantized:
+            return tex.group_quantize(data, quantizer, groups, first_dims)
+        return GroupedTensorStorage(
+            shape=tuple(data.shape),
+            dtype=dtype,
+            num_tensors=groups,
+            data=data,
+            first_dims=first_dims,
+            tensor_offsets=(
+                torch.arange(groups + 1, dtype=torch.int64, device="cuda") * values[0].numel()
+                if varying
+                else None
+            ),
+        )
+
+    first = operand(
+        first_values,
+        layout == "TN",
+        layout != "TN",
+        as_discrete=discrete and layout != "NT",
+        varying=layout == "NT",
+    )
+    second = operand(second_values, layout != "NT", layout == "NT", varying=True)
+    outputs = [torch.empty_like(reference, dtype=dtype) for reference in references]
+    output = (
+        outputs
+        if discrete and layout == "NT"
+        else GroupedTensorStorage(
+            shape=(groups * outputs[0].shape[0], outputs[0].shape[1]),
+            dtype=dtype,
+            num_tensors=groups,
+            data=torch.empty((groups, *outputs[0].shape), dtype=dtype, device="cuda"),
+            first_dims=(
+                torch.full((groups,), rows, dtype=torch.int64, device="cuda")
+                if layout != "NT"
+                else None
+            ),
+            tensor_offsets=(
+                torch.arange(groups + 1, dtype=torch.int64, device="cuda") * outputs[0].numel()
+                if layout != "NT"
+                else None
+            ),
+        )
+    )
+
+    def run():
+        general_grouped_gemm_for_grouped_tensor(first, second, output, layout=layout)
+        return output
+
+    def check(actual):
+        actual_values = (
+            actual
+            if isinstance(actual, list)
+            else actual.rowwise_data.reshape(groups, *outputs[0].shape)
+        )
+        tolerance = 2 * torch.finfo(dtype).eps
+        for value, reference in zip(actual_values, references, strict=True):
+            torch.testing.assert_close(
+                value.float(),
+                reference,
+                rtol=tolerance,
+                atol=tolerance * reference.square().mean().sqrt().item(),
+            )
+
+    return PreparedCase(
+        run,
+        check,
+        _metadata(
+            profile,
+            (groups, rows, columns, inner),
+            layout=layout,
+            backend="cuBLASLt grouped GEMM",
+            parameter_layout="discrete" if discrete else "packed",
+            allocation="preallocated output; input quantization outside timing",
+            input_distribution="signed powers of two, exactly representable in MXFP8",
+            validation="independent FP32 per-expert matmul; two BF16 epsilons",
         ),
     )
 

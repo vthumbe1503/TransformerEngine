@@ -116,8 +116,12 @@ GEMM and attention
 * **GEMM: representative.** Single prequantized TN/NN/NT GEMM, corresponding
   to forward, input-gradient and weight-gradient layouts, in BF16, delayed
   FP8 and MXFP8. Validate against FP32 matmul of the actual quantized operands.
-  Extend to current/block FP8 and NVFP4, grouped multistream/cuBLASLt/CUTLASS/
-  cuDNN, strided-batched layouts, alpha/beta, accumulation, epilogues and
+  Grouped cuBLASLt TN/NN/NT cases cover BF16/MXFP8 with discrete or packed
+  weights and weight-gradient destinations. Signed powers of two permit
+  independent FP32 references with BF16 tolerances. CPU shapes retain two
+  nonempty experts, using one BF16 row or 128 MXFP8 rows per expert.
+  Extend to current/block FP8 and NVFP4, grouped multistream/CUTLASS/cuDNN,
+  uneven/empty experts, strided-batched layouts, alpha/beta, accumulation, epilogues and
   quantize+GEMM. Sources: ``common/gemm`` and
   ``pytorch/cpp_extensions/gemm.py``. References: exact GEMM, strided-batched
   and grouped GEMM tests.
@@ -174,6 +178,14 @@ for Linear, GroupedLinear with host and graph-safe device splits, LayerNorm,
 RMSNorm, LayerNormLinear, LayerNormMLP, and DotProductAttention; Sequential
 Linear, LayerNorm-Linear-GELU-Linear, and GroupedLinear-GELU-GroupedLinear.
 The 12-Identity Sequential control measures CPU frontend work only.
+
+GroupedLinear additionally covers packed BF16 module/Sequential parameters and
+discrete/packed MXFP8 module parameters. MXFP8 module cases measure a complete
+four-microbatch interval with one workspace refresh and three reuses; checks
+verify outputs, accumulated gradients and persistent workspace storage across
+intervals and graph replay. Existing Sequential cases cover ordinary and primary
+MXFP8 parameters. Cache mutation/refresh semantics remain anchored in
+``tests/pytorch/test_grouped_linear.py``.
 
 Extend macro coverage with low-precision recipes, training-forward and
 isolated-backward semantics, BatchedLinear, MultiheadAttention,

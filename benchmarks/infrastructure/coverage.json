@@ -1685,10 +1685,11 @@
       "id": "gemm",
       "status": "representative",
       "operations": [
-        "prequantized single GEMM TN/NN/NT for fprop/dgrad/wgrad"
+        "prequantized single GEMM TN/NN/NT for fprop/dgrad/wgrad",
+        "cuBLASLt grouped GEMM TN/NN/NT with discrete/packed weights and BF16/MXFP8"
       ],
       "planned_variants": [
-        "grouped multistream/cuBLASLt/CUTLASS/cuDNN",
+        "grouped multistream/CUTLASS/cuDNN; uneven/empty groups and other recipes",
         "strided-batched layouts and scale packing",
         "FP8 current/block and NVFP4",
         "bias/GELU/gradient epilogues, alpha/beta/accumulation",
@@ -2072,6 +2073,7 @@
       "status": "representative",
       "operations": [
         "Linear, GroupedLinear/list and graph-safe splits",
+        "GroupedLinear discrete/packed BF16 and MXFP8 with workspace refresh/reuse intervals",
         "LayerNorm, RMSNorm, LayerNormLinear, LayerNormMLP",
         "DotProductAttention"
       ],
@@ -2137,6 +2139,86 @@
     }
   ],
   "implemented_cases": [
+    {
+      "name": "macro.module_grouped_linear_packed.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_packed.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_discrete.fwd.mxfp8",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_discrete.fwd_bwd.mxfp8",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_packed.fwd.mxfp8",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_packed.fwd_bwd.mxfp8",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_packed.fwd.bf16",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_packed.fwd_bwd.bf16",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "micro.grouped_gemm_discrete.fwd.bf16",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.grouped_gemm_packed.fwd.bf16",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.grouped_gemm_discrete.dgrad.bf16",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.grouped_gemm_packed.dgrad.bf16",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.grouped_gemm_discrete.wgrad.bf16",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.grouped_gemm_packed.wgrad.bf16",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.grouped_gemm_discrete.fwd.mxfp8",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.grouped_gemm_packed.fwd.mxfp8",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.grouped_gemm_discrete.dgrad.mxfp8",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.grouped_gemm_packed.dgrad.mxfp8",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.grouped_gemm_discrete.wgrad.mxfp8",
+      "family": "gemm"
+    },
+    {
+      "name": "micro.grouped_gemm_packed.wgrad.mxfp8",
+      "family": "gemm"
+    },
     {
       "name": "macro.sequential_weight_cache_linear.fwd.mxfp8",
       "family": "macro_sequential"

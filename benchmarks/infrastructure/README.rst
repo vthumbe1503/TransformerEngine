@@ -60,6 +60,14 @@ levels discover APIs lazily and use equivalent uncached GA4 workloads on older
 TE revisions. Implementation details record whether caching is available. Measurements are
 per full interval, not per microbatch; optimizer execution is excluded.
 
+``macro.module_grouped_linear_{discrete,packed}.*.mxfp8`` uses the same full
+accumulation interval for module workspace caching. Checks also verify persistent
+workspace buffer addresses across intervals. Packed BF16 module and Sequential
+cases measure one invocation. ``micro.grouped_gemm_{discrete,packed}`` isolates
+the grouped cuBLASLt TN/NN/NT dispatch for BF16/MXFP8, with weight packing and
+quantization outside timing. These cases map the shared grouped-linear Python
+implementation as well as its module and op callers.
+
 ``gpu_graph_us`` measures CUDA events captured *inside* one graph containing
 ``--graph-calls`` invocations. This excludes Python replay submission and
 initialization, while retaining the device scheduling and memory traffic of
