@@ -98,16 +98,21 @@ Quantization and data layout
 * **Transpose: representative.** FP8 byte transpose and swap-first-dims.
   Extend to other dtypes, cast-transpose, multi-cast-transpose, FP4 packed
   data/scale transpose, static/NVRTC and boundary shapes.
-* **Swizzle: representative weight preparation.** Single/multi/grouped MXFP8
+* **Swizzle: representative weight preparation.** Single/multi/grouped MXFP8 and NVFP4
   swizzle and discrete grouped-MLP pointer packing, both orientations, with
   padded and compact scales. GA4 cases include one refresh and three reuses
   where the target TE exposes caching; older targets perform four preparations.
-  Independent reshape/permute references check scales after repeated replay.
+  Reuse dispatches with device no-op flags, including graph replay, rather than
+  skipping Python calls. Independent reshape/permute references check scales
+  after repeated replay. Linear GA4 macro cases also cover ordinary and primary
+  NVFP4 weights, with deterministic quantization and exactly representable operands.
   Remaining: unswizzle,
   block-scaling conversion, batched MXFP8 packing, and BHSD scale swizzle.
   Sources: ``common/swizzle`` and ``common/triton/mxfp8_bhsd_swizzle.py``.
 * **Hadamard/RHT: pending.** Standalone, amax, cast, row-cast+column-RHT+cast,
   grouped and graph-safe grouped versions, including fused swizzle.
+  Supported NVFP4 discrete grouped-MLP macro cases exercise RHT-enabled fused
+  forward/backward compositions; standalone micro coverage remains pending.
   Sources: ``common/hadamard_transform``. Use the NVFP4 exact/fusion tests.
 
 GEMM and attention
@@ -184,8 +189,28 @@ discrete/packed MXFP8 module parameters. MXFP8 module cases measure a complete
 four-microbatch interval with one workspace refresh and three reuses; checks
 verify outputs, accumulated gradients and persistent workspace storage across
 intervals and graph replay. Existing Sequential cases cover ordinary and primary
-MXFP8 parameters. Cache mutation/refresh semantics remain anchored in
-``tests/pytorch/test_grouped_linear.py``.
+MXFP8 parameters. Discrete and packed Sequential GroupedLinear GA4 cases also
+cover ordinary and primary row-scaled NVFP4 weights, for forward and
+forward/backward. These cases use row-scaled activations and weights with RHT,
+stochastic rounding and 2D quantization disabled. Signed powers-of-two operands
+retain the independent FP32 reference and BF16 tolerances. Older TE versions
+without row-scaled weight recipes report an unsupported capability; versions
+without Sequential caching run an equivalent uncached interval. Source mappings
+include native grouped casting, Hadamard and no-op utility dependencies; this
+does not claim timed RHT coverage for the row-scaled cases. Cache mutation/refresh
+semantics remain anchored in ``tests/pytorch/test_grouped_linear.py`` and
+``tests/pytorch/test_grouped_mlp.py``.
+
+NVFP4 fused grouped-MLP GA4 cases cover discrete ordinary and primary weights,
+in forward and forward/backward, with RHT enabled and stochastic rounding/2D
+quantization disabled. Packed NVFP4 fused grouped MLP remains unsupported and
+is not substituted with an unfused path. The independent FP32 SiLU/autograd
+reference uses a relative-L2 cap of 0.25 for E2M1/RHT/nonlinear intermediate
+error, consistent with the existing grouped-MLP NVFP4 test relative tolerance.
+A separately constructed uncached fused interval also checks outputs and every
+accumulated gradient at BF16 tolerance (rtol 0.016, atol 1e-5), outside timing.
+Existing MXFP8 and exact-linear tolerances remain unchanged. Both reference
+paths require actual ``GroupedMLP_CuTeGEMMGLU`` fusion.
 
 Extend macro coverage with low-precision recipes, training-forward and
 isolated-backward semantics, BatchedLinear, MultiheadAttention,

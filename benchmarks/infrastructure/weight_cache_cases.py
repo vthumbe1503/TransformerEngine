@@ -18,10 +18,17 @@ _SOURCES = (
     "transformer_engine/pytorch/module/grouped_linear.py",
     "transformer_engine/pytorch/ops/fused/",
     "transformer_engine/pytorch/module/base.py",
+    "transformer_engine/pytorch/csrc/extensions/cast.cpp",
     "transformer_engine/pytorch/csrc/extensions/swizzle.cpp",
     "transformer_engine/pytorch/csrc/extensions/grouped_mlp_experimental.cpp",
+    "transformer_engine/common/cast/cast_grouped.cu",
+    "transformer_engine/common/cast/nvfp4/",
+    "transformer_engine/common/hadamard_transform/",
+    "transformer_engine/common/include/transformer_engine/hadamard_transform.h",
     "transformer_engine/common/swizzle/",
     "transformer_engine/common/include/transformer_engine/swizzle.h",
+    "transformer_engine/common/include/transformer_engine/utils.h",
+    "transformer_engine/common/util/utils.cu",
 )
 _OPERATIONS = ("linear", "grouped_discrete", "grouped_packed", "mlp_discrete", "mlp_packed")
 WEIGHT_CACHE_CASES = (
@@ -33,11 +40,54 @@ WEIGHT_CACHE_CASES = (
             direction=direction,
             precision=precision,
             sources=_SOURCES,
-            correctness=("tests/pytorch/test_fusible_ops.py", "tests/pytorch/test_grouped_mlp.py"),
+            correctness=(
+                "tests/pytorch/test_fusible_ops.py",
+                "tests/pytorch/test_grouped_mlp.py",
+            ),
         )
         for operation in _OPERATIONS
         for direction in ("fwd", "fwd_bwd")
         for precision in ("mxfp8", "mxfp8_primary")
+    )
+    + tuple(
+        CaseSpec(
+            name=f"macro.sequential_weight_cache_linear.{direction}.{precision}",
+            level="macro",
+            family="macro_sequential",
+            direction=direction,
+            precision=precision,
+            sources=_SOURCES,
+            correctness=("tests/pytorch/test_fusible_ops.py",),
+        )
+        for direction in ("fwd", "fwd_bwd")
+        for precision in ("nvfp4", "nvfp4_primary")
+    )
+    + tuple(
+        CaseSpec(
+            name=f"macro.sequential_weight_cache_{operation}.{direction}.{precision}",
+            level="macro",
+            family="macro_sequential",
+            direction=direction,
+            precision=precision,
+            sources=_SOURCES,
+            correctness=("tests/pytorch/test_grouped_mlp.py",),
+        )
+        for operation in ("grouped_discrete", "grouped_packed")
+        for direction in ("fwd", "fwd_bwd")
+        for precision in ("nvfp4_row", "nvfp4_row_primary")
+    )
+    + tuple(
+        CaseSpec(
+            name=f"macro.sequential_weight_cache_mlp_discrete.{direction}.{precision}",
+            level="macro",
+            family="macro_sequential",
+            direction=direction,
+            precision=precision,
+            sources=_SOURCES,
+            correctness=("tests/pytorch/test_grouped_mlp.py",),
+        )
+        for direction in ("fwd", "fwd_bwd")
+        for precision in ("nvfp4_rht", "nvfp4_rht_primary")
     )
     + tuple(
         CaseSpec(
@@ -62,15 +112,17 @@ WEIGHT_CACHE_CASES = (
     )
     + tuple(
         CaseSpec(
-            name=f"micro.weight_swizzle_{layout}.fwd.mxfp8",
+            name=f"micro.weight_swizzle_{layout}.fwd.{precision}",
             level="micro",
             family="swizzle",
             direction="fwd",
-            precision="mxfp8",
+            precision=precision,
             sources=_SOURCES,
             correctness=("tests/pytorch/test_weight_swizzle_in_layers.py",),
         )
         for layout in ("single", "compact", "multi", "grouped", "discrete_ptrs")
+        for precision in ("mxfp8", "nvfp4")
+        if precision == "mxfp8" or layout in ("single", "multi", "grouped")
     )
 )
 
@@ -84,6 +136,10 @@ def prepare_weight_cache_case(spec, profile):
         supported, reason = FP8GlobalStateManager.is_mxfp8_available()
         if not supported:
             raise UnsupportedCase(reason)
+    elif spec.precision.startswith("nvfp4"):
+        supported, reason = FP8GlobalStateManager.is_nvfp4_available()
+        if not supported:
+            raise UnsupportedCase(reason)
     if spec.level == "micro":
         return _prepare_swizzle(spec, profile)
     if spec.precision.startswith("mxfp8") and torch.cuda.get_device_capability()[0] < 10:
@@ -95,7 +151,7 @@ def _prepare_linear_interval(spec, profile):
     """Prepare module or Sequential intervals with independent parameter gradients."""
     import torch
     import transformer_engine.pytorch as te
-    from transformer_engine.common.recipe import MXFP8BlockScaling
+    from transformer_engine.common.recipe import MXFP8BlockScaling, NVFP4BlockScaling
     from transformer_engine.pytorch.tensor import GroupedTensor
 
     operation = spec.name.split(".")[1].removeprefix("sequential_weight_cache_")
@@ -108,7 +164,8 @@ def _prepare_linear_interval(spec, profile):
     primary = spec.precision.endswith("_primary")
     training = spec.direction == "fwd_bwd"
     groups = 2 if grouped else 1
-    quantized = spec.precision.startswith("mxfp8")
+    quantized = spec.precision.startswith(("mxfp8", "nvfp4"))
+    nvfp4 = spec.precision.startswith("nvfp4")
     hidden = (128 if quantized else 32) if profile == "cpu" else 7168
     intermediate = (128 if quantized else 16) if profile == "cpu" else 2048
     rows_per_group = 256 if grouped else (32 if profile == "cpu" else 256)
@@ -117,10 +174,30 @@ def _prepare_linear_interval(spec, profile):
     rows = groups * rows_per_group
     accumulation_steps = 4 if quantized else 1
     dtype = torch.bfloat16
-    recipe = MXFP8BlockScaling() if quantized else None
+    row_scaled_nvfp4 = spec.precision.startswith("nvfp4_row")
+    rht_nvfp4 = spec.precision.startswith("nvfp4_rht")
+    if nvfp4:
+        recipe_options = dict(disable_rht=not rht_nvfp4, disable_stochastic_rounding=True)
+        if rht_nvfp4:
+            recipe_options["disable_2d_quantization"] = True
+        if row_scaled_nvfp4:
+            if "row_scaled_weight" not in inspect.signature(NVFP4BlockScaling).parameters:
+                raise UnsupportedCase("This TE version does not support row-scaled NVFP4 weights")
+            recipe_options.update(
+                disable_2d_quantization=True,
+                row_scaled_activation=True,
+                row_scaled_weight=True,
+            )
+        recipe = NVFP4BlockScaling(**recipe_options)
+    else:
+        recipe = MXFP8BlockScaling() if quantized else None
     supports_cache = quantized and (
         module or "is_first_microbatch" in inspect.signature(te.ops.Sequential.forward).parameters
     )
+    if mlp:
+        fused_type = getattr(te.ops.fused, "GroupedMLP_CuTeGEMMGLU", None)
+        if fused_type is None or not fused_type.is_supported():
+            raise UnsupportedCase("The fused CuTe grouped MLP is unavailable")
     split_alignment = 256 if quantized else 1
     if grouped and not mlp:
         from transformer_engine.pytorch.module.grouped_linear import (
@@ -140,43 +217,47 @@ def _prepare_linear_interval(spec, profile):
         if not supported:
             raise UnsupportedCase("Requested grouped-tensor linear path is unavailable")
     options = dict(device="cuda", dtype=dtype)
-    with te.quantized_model_init(enabled=primary, recipe=recipe):
-        if module:
-            first = te.GroupedLinear(
-                groups,
-                hidden,
-                2 * intermediate,
-                bias=False,
-                single_grouped_weight=packed,
-                use_grouped_tensor=True,
-                device="cuda",
-                params_dtype=dtype,
-            )
-        elif grouped:
-            first = te.ops.GroupedLinear(
-                groups,
-                hidden,
-                2 * intermediate,
-                bias=False,
-                single_grouped_weight=packed,
-                split_alignment=split_alignment,
-                **options,
-            )
-        else:
-            first = te.ops.BasicLinear(hidden, 2 * intermediate, **options)
-        operations = [first]
-        if mlp:
-            second = te.ops.GroupedLinear(
-                groups,
-                intermediate,
-                hidden,
-                bias=False,
-                single_grouped_weight=packed,
-                split_alignment=256,
-                **options,
-            )
-            operations.extend((te.ops.ScaledSwiGLU(glu_interleave_size=32), second))
-        model = first if module else te.ops.Sequential(*operations)
+
+    def make_model():
+        with te.quantized_model_init(enabled=primary, recipe=recipe):
+            if module:
+                first = te.GroupedLinear(
+                    groups,
+                    hidden,
+                    2 * intermediate,
+                    bias=False,
+                    single_grouped_weight=packed,
+                    use_grouped_tensor=True,
+                    device="cuda",
+                    params_dtype=dtype,
+                )
+            elif grouped:
+                first = te.ops.GroupedLinear(
+                    groups,
+                    hidden,
+                    2 * intermediate,
+                    bias=False,
+                    single_grouped_weight=packed,
+                    split_alignment=split_alignment,
+                    **options,
+                )
+            else:
+                first = te.ops.BasicLinear(hidden, 2 * intermediate, **options)
+            operations = [first]
+            if mlp:
+                second = te.ops.GroupedLinear(
+                    groups,
+                    intermediate,
+                    hidden,
+                    bias=False,
+                    single_grouped_weight=packed,
+                    split_alignment=256,
+                    **options,
+                )
+                operations.extend((te.ops.ScaledSwiGLU(glu_interleave_size=32), second))
+            return first if module else te.ops.Sequential(*operations)
+
+    model = make_model()
 
     def signed_values(shape, exponent):
         return (torch.randint(0, 2, shape, device="cuda").to(dtype) * 2 - 1) * (2.0**exponent)
@@ -243,6 +324,43 @@ def _prepare_linear_interval(spec, profile):
             name: leaf.grad.detach().clone() for name, leaf in reference_leaves.items()
         }
     expected = expected.detach()
+    uncached_output, uncached_gradients = None, {}
+    if rht_nvfp4:
+        uncached_model = make_model()
+        uncached_parameters = dict(uncached_model.named_parameters())
+        with torch.no_grad():
+            for name, parameter in uncached_parameters.items():
+                parameter.copy_(parameters[name])
+                parameter.requires_grad_(training)
+        uncached_input = inputs.detach().clone().requires_grad_(training)
+        uncached_probs = probabilities.detach().clone().requires_grad_(training)
+        uncached_leaves = {
+            **uncached_parameters,
+            "input": uncached_input,
+            "probabilities": uncached_probs,
+        }
+        if training:
+            for leaf in uncached_leaves.values():
+                leaf.grad = torch.zeros(leaf.shape, dtype=dtype, device="cuda")
+        with torch.set_grad_enabled(training):
+            for _ in range(accumulation_steps):
+                with te.autocast(recipe=recipe):
+                    uncached_output = uncached_model(uncached_input, splits, uncached_probs, splits)
+                if training:
+                    uncached_output.backward(output_gradient)
+        uncached_output = uncached_output.detach().clone()
+        uncached_operations = [
+            type(operation).__name__
+            for operation, _ in uncached_model._module_groups[0]._forward_ops
+        ]
+        if uncached_operations != ["GroupedMLP_CuTeGEMMGLU"]:
+            raise AssertionError(
+                f"Expected uncached CuTe grouped MLP fusion, got {uncached_operations}"
+            )
+        if training:
+            uncached_gradients = {
+                name: leaf.grad.detach().clone() for name, leaf in uncached_leaves.items()
+            }
     metadata = {
         "profile": profile,
         "shape": [rows, hidden],
@@ -250,7 +368,9 @@ def _prepare_linear_interval(spec, profile):
         "groups": groups,
         "single_grouped_weight": packed,
         "primary_parameters": primary,
-        "recipe": "MXFP8BlockScaling" if quantized else None,
+        "recipe": type(recipe).__name__ if quantized else None,
+        "row_scaled_nvfp4": row_scaled_nvfp4,
+        "rht_nvfp4": rht_nvfp4,
         "accumulation_steps": accumulation_steps,
         "comparison": (
             "cached GA4 versus equivalent uncached GA4 on older TE"
@@ -258,14 +378,25 @@ def _prepare_linear_interval(spec, profile):
             else "one BF16 grouped-tensor linear invocation"
         ),
         "input_distribution": (
-            "random signed powers of two; exactly representable in both MXFP8 orientations"
+            "random signed powers of two before deterministic RHT/FP4 quantization; nonlinear"
+            " intermediates are not exactly representable"
+            if rht_nvfp4
+            else "random signed powers of two; exactly representable in both quantized orientations"
         ),
         "reference": "independent FP32 PyTorch linear/SiLU/autograd; BF16 output",
         "tolerance_basis": (
-            "FP8 quantization of nonlinear intermediate values: relative L2 <= 0.08 output, 0.12"
-            " gradients"
-            if mlp
-            else "two BF16 epsilons for exact MXFP8 operands and their accumulated gradients"
+            "RHT and nonlinear E2M1 intermediate quantization: relative L2 <= 0.25, matching"
+            " the E2M1 epsilon and grouped-MLP NVFP4 test relative tolerance; additional"
+            " uncached fused output/gradient checks use BF16 rtol=0.016, atol=1e-5"
+            if rht_nvfp4
+            else (
+                "FP8 quantization of nonlinear intermediate values: relative L2 <= 0.08 output,"
+                " 0.12 gradients"
+                if mlp
+                else (
+                    "two BF16 epsilons for exact quantized operands and their accumulated gradients"
+                )
+            )
         ),
         "includes": (
             "full four-microbatch interval, one refresh, three reuses; preallocated gradient"
@@ -301,7 +432,8 @@ def _prepare_linear_interval(spec, profile):
             relative_error = torch.linalg.vector_norm(
                 actual - reference
             ) / torch.linalg.vector_norm(reference).clamp_min(1e-12)
-            limit = 0.08 if name == "output" else 0.12
+            limit = 0.25 if rht_nvfp4 else (0.08 if name == "output" else 0.12)
+            metadata.setdefault("reference_relative_l2", {})[name] = relative_error.item()
             if not torch.isfinite(relative_error) or relative_error.item() > limit:
                 raise AssertionError(f"{name}: relative L2 error {relative_error.item()} > {limit}")
         else:
@@ -320,6 +452,10 @@ def _prepare_linear_interval(spec, profile):
         assert_value("output", output, expected)
         for name, gradient in expected_gradients.items():
             assert_value(name, leaves[name].grad, gradient)
+        if uncached_output is not None:
+            torch.testing.assert_close(output, uncached_output, rtol=0.016, atol=1e-5)
+            for name, gradient in uncached_gradients.items():
+                torch.testing.assert_close(leaves[name].grad, gradient, rtol=0.016, atol=1e-5)
         if module:
             metadata["dispatch"] = "module grouped tensor"
             if quantized:
@@ -370,12 +506,24 @@ def _prepare_swizzle(spec, profile):
     import torch
     import transformer_engine_torch as tex
     from transformer_engine.pytorch.constants import DType
-    from transformer_engine.pytorch.tensor import MXFP8Quantizer
+    from transformer_engine.pytorch.tensor import MXFP8Quantizer, NVFP4Quantizer
+    from transformer_engine.pytorch.module import base
 
     layout = spec.name.split(".")[1].removeprefix("weight_swizzle_")
     shape = (96, 160) if layout == "compact" else ((128, 128) if profile == "cpu" else (4096, 7168))
     groups = 1 if layout in ("single", "compact") else 2
-    quantizer = MXFP8Quantizer(DType.kFloat8E4M3, rowwise=True, columnwise=True)
+    nvfp4 = spec.precision == "nvfp4"
+    quantizer = (
+        NVFP4Quantizer(
+            rowwise=True,
+            columnwise=True,
+            with_rht=layout == "grouped",
+            with_post_rht_amax=layout == "grouped",
+            with_2d_quantization=False,
+        )
+        if nvfp4
+        else MXFP8Quantizer(DType.kFloat8E4M3, rowwise=True, columnwise=True)
+    )
     quantizer.internal = False
     quantizer.optimize_for_gemm = False
     weights = [
@@ -388,23 +536,29 @@ def _prepare_swizzle(spec, profile):
                 : shape[0] // 32, :
             ].contiguous()
     views = None
-    supports_cache = hasattr(tex, "swizzle_scales_into_")
-    if supports_cache:
-        from transformer_engine.pytorch.module.base import _get_gemm_views
+    supports_cache = hasattr(base, "_get_gemm_views")
     grouped_weight = None
     if layout == "grouped":
         dense = torch.randn((groups, *shape), dtype=torch.bfloat16, device="cuda")
         grouped_weight = tex.group_quantize(
-            dense.reshape(groups * shape[0], shape[1]), quantizer, groups, None
+            dense.reshape(groups * shape[0], shape[1]),
+            quantizer,
+            groups,
+            torch.full((groups,), shape[0], dtype=torch.int64, device="cuda") if nvfp4 else None,
         )
     pointer_outputs = [None, None]
     accumulation_steps = 4
+    skip_flags = [
+        torch.tensor([float(index != 0)], dtype=torch.float32, device="cuda")
+        for index in range(accumulation_steps)
+    ]
 
     def swizzle_reference(scales, columnwise):
-        source = scales.T if columnwise else scales
+        scales = scales.view(torch.uint8)
+        source = scales.T if columnwise and not nvfp4 else scales
         source = source[
             : shape[1] if columnwise else shape[0],
-            : math.ceil((shape[0] if columnwise else shape[1]) / 32),
+            : math.ceil((shape[0] if columnwise else shape[1]) / (16 if nvfp4 else 32)),
         ]
         padded_rows = math.ceil(source.shape[0] / 128) * 128
         padded_columns = math.ceil(source.shape[1] / 4) * 4
@@ -430,8 +584,6 @@ def _prepare_swizzle(spec, profile):
     def run():
         nonlocal views
         for microbatch_index in range(accumulation_steps):
-            if supports_cache and microbatch_index:
-                continue
             if layout == "discrete_ptrs":
                 for orientation, (data_name, scale_name) in enumerate(
                     (
@@ -439,7 +591,14 @@ def _prepare_swizzle(spec, profile):
                         ("_columnwise_data", "_columnwise_scale_inv"),
                     )
                 ):
-                    kwargs = {"output": pointer_outputs[orientation]} if supports_cache else {}
+                    kwargs = (
+                        {
+                            "output": pointer_outputs[orientation],
+                            "noop_flag": skip_flags[microbatch_index],
+                        }
+                        if supports_cache
+                        else {}
+                    )
                     pointer_outputs[orientation] = (
                         tex.grouped_mlp_experimental.swizzle_scales_and_pack_ptrs_for_discrete_weights(
                             [getattr(weight, data_name) for weight in weights],
@@ -451,8 +610,11 @@ def _prepare_swizzle(spec, profile):
                     )
                 views = pointer_outputs
             elif supports_cache:
-                views, _ = _get_gemm_views(
-                    [grouped_weight] if grouped_weight is not None else weights, views, True, None
+                views, _ = base._get_gemm_views(
+                    [grouped_weight] if grouped_weight is not None else weights,
+                    views,
+                    True,
+                    skip_flags[microbatch_index],
                 )
             elif grouped_weight is not None:
                 view = grouped_weight.copy()
@@ -488,7 +650,7 @@ def _prepare_swizzle(spec, profile):
                 for columnwise in (False, True):
                     name = "_columnwise_scale_inv" if columnwise else "_rowwise_scale_inv"
                     torch.testing.assert_close(
-                        getattr(actual, name).flatten(),
+                        getattr(actual, name).view(torch.uint8).flatten(),
                         swizzle_reference(getattr(original, name), columnwise),
                         rtol=0,
                         atol=0,
@@ -517,5 +679,8 @@ def _prepare_swizzle(spec, profile):
             "includes": "rowwise and columnwise scale preparation across a full GA4 interval",
             "excludes": "weight quantization and construction",
         },
-        implementation={"cache_api_available": supports_cache},
+        implementation={
+            "cache_api_available": supports_cache,
+            "device_noop_schedule": [0, 1, 1, 1] if supports_cache else None,
+        },
     )

@@ -75,6 +75,50 @@ def test_weight_caching_selects_fused_grouped_and_swizzle_paths():
     assert "macro.sequential_weight_cache_mlp_packed.fwd_bwd.mxfp8_primary" in names
     assert "micro.weight_swizzle_discrete_ptrs.fwd.mxfp8" in names
     assert "micro.weight_swizzle_compact.fwd.mxfp8" in names
+    assert "micro.weight_swizzle_grouped.fwd.nvfp4" in names
+    assert "macro.sequential_weight_cache_linear.fwd_bwd.nvfp4_primary" in names
+
+
+@pytest.mark.parametrize("direction", ("fwd", "fwd_bwd"))
+@pytest.mark.parametrize("precision", ("nvfp4_rht", "nvfp4_rht_primary"))
+def test_nvfp4_rht_cache_covers_only_supported_discrete_grouped_mlp(direction, precision):
+    selected = select_cases(
+        level="macro",
+        changed=(
+            "transformer_engine/common/hadamard_transform/graph_safe_group_hadamard_transform.cu",
+        ),
+    )
+    names = {case.name for case in selected}
+    assert f"macro.sequential_weight_cache_mlp_discrete.{direction}.{precision}" in names
+    assert f"macro.sequential_weight_cache_mlp_packed.{direction}.{precision}" not in names
+
+
+@pytest.mark.parametrize(
+    "source",
+    (
+        "transformer_engine/pytorch/csrc/extensions/cast.cpp",
+        "transformer_engine/common/cast/nvfp4/group_quantize_transpose_nvfp4.cuh",
+        "transformer_engine/common/hadamard_transform/graph_safe_group_hadamard_transform.cu",
+        (
+            "transformer_engine/common/hadamard_transform/"
+            "graph_safe_group_row_cast_col_hadamard_transform_cast_fusion.cu"
+        ),
+        "transformer_engine/common/include/transformer_engine/hadamard_transform.h",
+        "transformer_engine/common/include/transformer_engine/utils.h",
+        "transformer_engine/common/util/utils.cu",
+    ),
+)
+def test_native_weight_preparation_selects_row_scaled_nvfp4_grouped_cache(source):
+    selected = select_cases(level="macro", changed=(source,))
+    names = {case.name for case in selected}
+    for parameter_layout in ("discrete", "packed"):
+        for direction in ("fwd", "fwd_bwd"):
+            for precision in ("nvfp4_row", "nvfp4_row_primary"):
+                assert (
+                    f"macro.sequential_weight_cache_grouped_{parameter_layout}."
+                    f"{direction}.{precision}"
+                    in names
+                )
 
 
 def test_grouped_linear_shared_path_selects_module_op_and_native_dispatch():

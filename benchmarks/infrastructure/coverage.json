@@ -2102,7 +2102,9 @@
       "operations": [
         "Linear",
         "LayerNorm-Linear-GELU-Linear",
-        "GroupedLinear-GELU-GroupedLinear"
+        "GroupedLinear-GELU-GroupedLinear",
+        "Sequential discrete/packed GroupedLinear GA4 with ordinary/primary row-scaled NVFP4 weights, forward and forward/backward",
+        "Fused discrete GroupedMLP GA4 with ordinary/primary NVFP4 weights and RHT, forward and forward/backward; packed NVFP4 is unsupported"
       ],
       "planned_variants": [
         "norm-linear; linear-bias-activation/add; linear-scale-add",
@@ -2112,7 +2114,14 @@
         "distributed dispatch/combine/userbuffer compositions"
       ],
       "sources": [
-        "transformer_engine/pytorch/ops"
+        "transformer_engine/pytorch/ops",
+        "transformer_engine/pytorch/csrc/extensions/cast.cpp",
+        "transformer_engine/common/cast/cast_grouped.cu",
+        "transformer_engine/common/cast/nvfp4",
+        "transformer_engine/common/hadamard_transform",
+        "transformer_engine/common/include/transformer_engine/hadamard_transform.h",
+        "transformer_engine/common/include/transformer_engine/utils.h",
+        "transformer_engine/common/util/utils.cu"
       ],
       "correctness": [
         "tests/pytorch/test_fusible_ops.py",
@@ -2317,6 +2326,82 @@
     },
     {
       "name": "micro.weight_swizzle_discrete_ptrs.fwd.mxfp8",
+      "family": "swizzle"
+    },
+    {
+      "name": "macro.sequential_weight_cache_linear.fwd.nvfp4",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_linear.fwd.nvfp4_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_linear.fwd_bwd.nvfp4",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_linear.fwd_bwd.nvfp4_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_discrete.fwd.nvfp4_row",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_discrete.fwd.nvfp4_row_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_discrete.fwd_bwd.nvfp4_row",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_discrete.fwd_bwd.nvfp4_row_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_packed.fwd.nvfp4_row",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_packed.fwd.nvfp4_row_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_packed.fwd_bwd.nvfp4_row",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_grouped_packed.fwd_bwd.nvfp4_row_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_mlp_discrete.fwd.nvfp4_rht",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_mlp_discrete.fwd.nvfp4_rht_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_mlp_discrete.fwd_bwd.nvfp4_rht",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_weight_cache_mlp_discrete.fwd_bwd.nvfp4_rht_primary",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "micro.weight_swizzle_single.fwd.nvfp4",
+      "family": "swizzle"
+    },
+    {
+      "name": "micro.weight_swizzle_multi.fwd.nvfp4",
+      "family": "swizzle"
+    },
+    {
+      "name": "micro.weight_swizzle_grouped.fwd.nvfp4",
       "family": "swizzle"
     },
     {
