@@ -112,6 +112,26 @@ WEIGHT_CACHE_CASES = (
     )
     + tuple(
         CaseSpec(
+            name=f"macro.{operation}.fwd_bwd.mxfp8_primary",
+            level="macro",
+            family="macro_module" if operation.startswith("module_") else "macro_sequential",
+            direction="fwd_bwd",
+            precision="mxfp8_primary",
+            sources=_SOURCES
+            + (
+                "transformer_engine/pytorch/module/linear.py",
+                "transformer_engine/pytorch/tensor/mxfp8_tensor.py",
+                "transformer_engine/pytorch/csrc/quantizer.cpp",
+            ),
+            correctness=(
+                "tests/pytorch/test_numerics.py",
+                "tests/pytorch/test_fusible_ops.py",
+            ),
+        )
+        for operation in ("module_linear_partial", "sequential_weight_cache_linear_partial")
+    )
+    + tuple(
+        CaseSpec(
             name=f"micro.weight_swizzle_{layout}.fwd.{precision}",
             level="micro",
             family="swizzle",
@@ -155,9 +175,11 @@ def _prepare_linear_interval(spec, profile):
     from transformer_engine.pytorch.tensor import GroupedTensor
 
     operation = spec.name.split(".")[1].removeprefix("sequential_weight_cache_")
-    module = operation.startswith("module_grouped_linear_")
+    partial_outer = operation.endswith("_partial")
+    operation = operation.removesuffix("_partial")
+    module = operation.startswith("module_")
     if module:
-        operation = operation.replace("module_grouped_linear_", "grouped_")
+        operation = operation.replace("module_grouped_linear_", "grouped_").removeprefix("module_")
     grouped = operation != "linear"
     mlp = operation.startswith("mlp_")
     packed = operation.endswith("_packed")
@@ -171,6 +193,10 @@ def _prepare_linear_interval(spec, profile):
     rows_per_group = 256 if grouped else (32 if profile == "cpu" else 256)
     if profile == "cpu" and (module or not quantized):
         rows_per_group = 128 if quantized else 1
+    if partial_outer:
+        rows_per_group, hidden, intermediate = (
+            (32, 32, 16) if profile == "cpu" else (96, 7168, 2080)
+        )
     rows = groups * rows_per_group
     accumulation_steps = 4 if quantized else 1
     dtype = torch.bfloat16
@@ -220,7 +246,11 @@ def _prepare_linear_interval(spec, profile):
 
     def make_model():
         with te.quantized_model_init(enabled=primary, recipe=recipe):
-            if module:
+            if module and not grouped:
+                first = te.Linear(
+                    hidden, 2 * intermediate, bias=False, device="cuda", params_dtype=dtype
+                )
+            elif module:
                 first = te.GroupedLinear(
                     groups,
                     hidden,
@@ -457,8 +487,8 @@ def _prepare_linear_interval(spec, profile):
             for name, gradient in uncached_gradients.items():
                 torch.testing.assert_close(leaves[name].grad, gradient, rtol=0.016, atol=1e-5)
         if module:
-            metadata["dispatch"] = "module grouped tensor"
-            if quantized:
+            metadata["dispatch"] = "module grouped tensor" if grouped else "module Linear"
+            if quantized and grouped:
                 current_pointers = tuple(
                     buffer.data_ptr()
                     for workspace in model._fp8_workspaces.values()
@@ -497,6 +527,24 @@ def _prepare_linear_interval(spec, profile):
             "cache_api_available": supports_cache,
             "cache_schedule": (
                 [True, False, False, False] if supports_cache else [None] * accumulation_steps
+            ),
+            **(
+                {
+                    "primary_scale_shapes": {
+                        name: {
+                            orientation: (
+                                list(buffer.shape)
+                                if (buffer := getattr(parameter, f"_{orientation}_scale_inv"))
+                                is not None
+                                else None
+                            )
+                            for orientation in ("rowwise", "columnwise")
+                        }
+                        for name, parameter in parameters.items()
+                    }
+                }
+                if partial_outer
+                else {}
             ),
         },
     )

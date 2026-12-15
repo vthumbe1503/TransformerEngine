@@ -180,6 +180,21 @@ def _specifications():
                     ["tests/pytorch/test_quantized_tensor.py", "tests/pytorch/test_recipe.py"],
                 )
             )
+    for operation in (
+        "quantize_allocating_partial",
+        "quantize_preallocated_partial",
+        "dequantize_partial",
+    ):
+        specs.append(
+            _spec(
+                operation,
+                "quantization",
+                "fwd",
+                "mxfp8",
+                ["transformer_engine/common/cast/cast.cu"],
+                ["tests/pytorch/test_quantized_tensor.py"],
+            )
+        )
     for precision in ("bf16", "fp8_delayed", "mxfp8"):
         for direction in ("fwd", "dgrad", "wgrad"):
             specs.append(
@@ -498,6 +513,7 @@ def _softmax(spec, profile):
 
 
 def _quantizer(torch, te, tex, precision):
+    dtype = getattr(te, "DType", tex.DType)
     availability = {
         "fp8_delayed": te.is_fp8_available,
         "fp8_current": te.is_fp8_available,
@@ -512,19 +528,19 @@ def _quantizer(torch, te, tex, precision):
         return te.Float8Quantizer(
             torch.ones(1, device="cuda"),
             torch.zeros(1, device="cuda"),
-            tex.DType.kFloat8E4M3,
+            dtype.kFloat8E4M3,
             rowwise=True,
             columnwise=True,
         )
     if precision == "fp8_current":
         return te.Float8CurrentScalingQuantizer(
-            tex.DType.kFloat8E4M3, torch.device("cuda"), rowwise=True, columnwise=True
+            dtype.kFloat8E4M3, torch.device("cuda"), rowwise=True, columnwise=True
         )
     if precision == "mxfp8":
-        return te.MXFP8Quantizer(tex.DType.kFloat8E4M3, rowwise=True, columnwise=True)
+        return te.MXFP8Quantizer(dtype.kFloat8E4M3, rowwise=True, columnwise=True)
     if precision == "fp8_block":
         return te.Float8BlockQuantizer(
-            tex.DType.kFloat8E4M3, rowwise=True, columnwise=True, block_scaling_dim=2
+            dtype.kFloat8E4M3, rowwise=True, columnwise=True, block_scaling_dim=2
         )
     return te.NVFP4Quantizer(
         rowwise=True, columnwise=True, with_rht=False, stochastic_rounding=False
@@ -533,25 +549,69 @@ def _quantizer(torch, te, tex, precision):
 
 def _quantization(spec, profile):
     torch, te, tex = _imports()
+    dtype = getattr(te, "DType", tex.DType)
     quantizer = _quantizer(torch, te, tex, spec.precision)
+    operation = spec.name.split(".")[1]
+    partial_outer = operation.endswith("_partial")
+    allocating = operation == "quantize_allocating_partial"
     minimum = {"fp8_delayed": 16, "fp8_current": 16, "mxfp8": 32, "fp8_block": 128, "nvfp4": 32}[
         spec.precision
     ]
     shape = (minimum, minimum) if profile == "cpu" else (1024, 1024)
-    input_tensor = _random(torch, shape)
+    if partial_outer:
+        shape = (32, 32) if profile == "cpu" else (96, 7168)
+        quantizer.optimize_for_gemm = False
+        input_tensor = (
+            torch.randint(0, 2, shape, device="cuda").to(torch.bfloat16) * 2 - 1
+        ) * 0.125
+    else:
+        input_tensor = _random(torch, shape)
     quantized = tex.quantize(input_tensor, quantizer)
-    quantize = spec.name.split(".")[1] == "quantize"
-    if quantize:
+    quantize = operation.startswith("quantize")
+    if allocating:
+        run = lambda: tex.quantize(input_tensor, quantizer)
+    elif quantize:
         run = lambda: tex.quantize(input_tensor, quantizer, quantized)
     elif spec.precision == "fp8_block":
         run = lambda: quantized.dequantize(dtype=torch.bfloat16)
     else:
-        run = lambda: tex.dequantize(quantized, tex.DType.kBFloat16)
+        run = lambda: tex.dequantize(quantized, dtype.kBFloat16)
     tolerance = (0.3, 0.125) if spec.precision == "nvfp4" else (0.07, 0.01)
+    if partial_outer:
+        tolerance = (0, 0)
     compare = _checker(torch, input_tensor, rtol=tolerance[0], atol=tolerance[1])
 
     def check(actual):
         compare(actual.dequantize() if quantize else actual)
+        if partial_outer:
+            output = actual if quantize else quantized
+            if output._with_gemm_swizzled_scales:
+                raise AssertionError("Expected unswizzled MXFP8 scales")
+            rows, columns = shape
+            for orientation in ("rowwise", "columnwise"):
+                data = getattr(output, f"_{orientation}_data")
+                scales = getattr(output, f"_{orientation}_scale_inv")
+                if orientation == "rowwise":
+                    scales = scales[:rows, : columns // 32].repeat_interleave(32, dim=1)
+                else:
+                    scales = scales[: rows // 32, :columns].repeat_interleave(32, dim=0)
+                decoded = data.view(torch.float8_e4m3fn).float() * torch.exp2(scales.float() - 127)
+                compare(decoded)
+
+    allocation = (
+        "preallocated quantized output" if quantize and not allocating else "binding-default"
+    )
+    details = {}
+    implementation = {}
+    if partial_outer:
+        details = {
+            "input_distribution": "random signs times 0.125; exactly representable in MXFP8",
+            "scale_layout": "default unswizzled allocation; no manual compaction",
+        }
+        implementation["scale_shapes"] = {
+            orientation: list(getattr(quantized, f"_{orientation}_scale_inv").shape)
+            for orientation in ("rowwise", "columnwise")
+        }
 
     return PreparedCase(
         run,
@@ -566,11 +626,17 @@ def _quantization(spec, profile):
             ),
             rowwise=True,
             columnwise=True,
-            allocation="preallocated quantized output" if quantize else "binding-default",
-            validation="quantize/dequantize against original input with format error bound",
+            allocation=allocation,
+            validation=(
+                "exact input comparison and independent row/column E4M3 plus E8M0 decoding"
+                if partial_outer
+                else "quantize/dequantize against original input with format error bound"
+            ),
             rtol=tolerance[0],
             atol=tolerance[1],
+            **details,
         ),
+        implementation=implementation,
     )
 
 

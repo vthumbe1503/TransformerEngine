@@ -4,10 +4,12 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
 from cases import CASES, select_cases
+from micro_cases import _quantizer
 from run import check_coverage
 
 DIRECTORY = Path(__file__).resolve().parent
@@ -38,6 +40,42 @@ def test_source_inventory_selects_actual_quantization_family():
     )
     assert any(case.name == "micro.quantize.fwd.mxfp8" for case in selected)
     assert all(case.level == "micro" for case in selected)
+
+
+@pytest.mark.parametrize(
+    "source",
+    (
+        "transformer_engine/pytorch/tensor/mxfp8_tensor.py",
+        "transformer_engine/pytorch/csrc/quantizer.cpp",
+    ),
+)
+def test_mxfp8_allocation_selects_partial_outer_micro_and_macro_cases(source):
+    names = {case.name for case in select_cases(changed=(source,))}
+    assert {
+        "micro.quantize_allocating_partial.fwd.mxfp8",
+        "micro.quantize_preallocated_partial.fwd.mxfp8",
+        "micro.dequantize_partial.fwd.mxfp8",
+        "macro.module_linear_partial.fwd_bwd.mxfp8_primary",
+        "macro.sequential_weight_cache_linear_partial.fwd_bwd.mxfp8_primary",
+    }.issubset(names)
+
+
+@pytest.mark.parametrize("modern_dtype", (False, True))
+def test_mxfp8_quantizer_supports_public_and_legacy_dtype_exports(modern_dtype):
+    dtype = SimpleNamespace(kFloat8E4M3=object())
+    te = SimpleNamespace(
+        is_fp8_available=lambda **kwargs: (True, ""),
+        is_mxfp8_available=lambda **kwargs: (True, ""),
+        is_fp8_block_scaling_available=lambda **kwargs: (True, ""),
+        is_nvfp4_available=lambda **kwargs: (True, ""),
+        MXFP8Quantizer=lambda fp8_dtype, **kwargs: (fp8_dtype, kwargs),
+    )
+    tex = SimpleNamespace(DType=object() if modern_dtype else dtype)
+    if modern_dtype:
+        te.DType = dtype
+    actual_dtype, options = _quantizer(None, te, tex, "mxfp8")
+    assert actual_dtype is dtype.kFloat8E4M3
+    assert options == {"rowwise": True, "columnwise": True}
 
 
 def test_inventory_detects_new_kernel_file(tmp_path):

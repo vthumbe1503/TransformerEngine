@@ -1511,7 +1511,8 @@
       "id": "quantization",
       "status": "representative",
       "operations": [
-        "quantize/dequantize FP8 delayed/current, FP8 block scaling, MXFP8 and NVFP4"
+        "quantize/dequantize FP8 delayed/current, FP8 block scaling, MXFP8 and NVFP4",
+        "MXFP8 partial outer dimensions with default unswizzled allocation, preallocated quantize and dequantize"
       ],
       "planned_variants": [
         "rowwise/columnwise/both and 1D/2D block",
@@ -2073,6 +2074,7 @@
       "status": "representative",
       "operations": [
         "Linear, GroupedLinear/list and graph-safe splits",
+        "Primary MXFP8 Linear forward/backward with partial outer scale dimensions",
         "GroupedLinear discrete/packed BF16 and MXFP8 with workspace refresh/reuse intervals",
         "LayerNorm, RMSNorm, LayerNormLinear, LayerNormMLP",
         "DotProductAttention"
@@ -2101,6 +2103,7 @@
       "status": "representative",
       "operations": [
         "Linear",
+        "Primary MXFP8 BasicLinear forward/backward with partial outer scale dimensions",
         "LayerNorm-Linear-GELU-Linear",
         "GroupedLinear-GELU-GroupedLinear",
         "Sequential discrete/packed GroupedLinear GA4 with ordinary/primary row-scaled NVFP4 weights, forward and forward/backward",
@@ -2755,6 +2758,26 @@
     {
       "name": "macro.sequential_identity.fwd.bf16",
       "family": "macro_control"
+    },
+    {
+      "name": "micro.quantize_allocating_partial.fwd.mxfp8",
+      "family": "quantization"
+    },
+    {
+      "name": "micro.quantize_preallocated_partial.fwd.mxfp8",
+      "family": "quantization"
+    },
+    {
+      "name": "micro.dequantize_partial.fwd.mxfp8",
+      "family": "quantization"
+    },
+    {
+      "name": "macro.module_linear_partial.fwd_bwd.mxfp8_primary",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.sequential_weight_cache_linear_partial.fwd_bwd.mxfp8_primary",
+      "family": "macro_sequential"
     }
   ],
   "deduplication_rules": [

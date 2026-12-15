@@ -77,6 +77,9 @@ Quantization and data layout
 * **Quantization: representative.** Quantize/dequantize for delayed/current
   FP8, FP8 block scaling, MXFP8 and NVFP4. Initial quantize cases use an
   already allocated output; dequantization uses the binding's allocation.
+  MXFP8 partial-outer cases add allocating/preallocated quantize and dequantize
+  with default unswizzled scales: CPU ``[32, 32]`` and GPU ``[96, 7168]``.
+  Exact signed inputs support independent decoding of both scale orientations.
   Extend to row/column/both, compact/swizzled layouts, 1D/2D blocks,
   CUDA/CuTeDSL specialization, noop and allocating variants, plus NVFP4
   stochastic rounding/RHT/post-RHT-amax/4over6/UE5M3 variants.
@@ -183,6 +186,13 @@ for Linear, GroupedLinear with host and graph-safe device splits, LayerNorm,
 RMSNorm, LayerNormLinear, LayerNormMLP, and DotProductAttention; Sequential
 Linear, LayerNorm-Linear-GELU-Linear, and GroupedLinear-GELU-GroupedLinear.
 The 12-Identity Sequential control measures CPU frontend work only.
+
+Primary MXFP8 Linear and Sequential BasicLinear partial-outer cases cover
+forward/backward across a four-microbatch interval, with M/K/N ``32/32/32``
+for CPU and ``96/7168/4160`` for GPU. These dimensions exercise default
+scale allocation and GEMM preparation when activation and weight rows are
+not multiples of 128. All outputs and accumulated gradients have independent
+FP32 references at BF16 tolerances. FSDP communication remains separate.
 
 GroupedLinear additionally covers packed BF16 module/Sequential parameters and
 discrete/packed MXFP8 module parameters. MXFP8 module cases measure a complete

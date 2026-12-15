@@ -40,6 +40,29 @@ runtime commit; record verified artifact identifiers in the dependency manifest.
 Measurement contracts
 ---------------------
 
+MXFP8 partial outer dimensions
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``micro.quantize_allocating_partial.fwd.mxfp8``,
+``micro.quantize_preallocated_partial.fwd.mxfp8`` and
+``micro.dequantize_partial.fwd.mxfp8`` exercise default unswizzled scale
+allocation at ``[32, 32]`` for CPU and ``[96, 7168]`` for GPU. No scale
+compaction is performed by these adapters. Exactly representable signed inputs
+permit independent decoding of both rowwise and columnwise E4M3 data and E8M0
+scales, as well as exact dequantization checks. The allocating case includes
+binding allocation in eager host timing; CUDA graphs retain the captured
+device workload and do not time repeated host allocation.
+
+``macro.module_linear_partial.fwd_bwd.mxfp8_primary`` and
+``macro.sequential_weight_cache_linear_partial.fwd_bwd.mxfp8_primary`` cover
+primary MXFP8 weights in Linear and Sequential BasicLinear across GA4.
+CPU dimensions are M/K/N ``32/32/32``; GPU dimensions are ``96/7168/4160``.
+Independent references check outputs and all accumulated gradients. Actual
+scale shapes are implementation metadata so a padded baseline and compact
+candidate remain comparable. Pair these cases with
+``micro.weight_swizzle_compact.fwd.mxfp8`` for explicit compact-input swizzle
+coverage. Distributed FSDP communication is outside these single-GPU cases.
+
 Weight preparation cases
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
