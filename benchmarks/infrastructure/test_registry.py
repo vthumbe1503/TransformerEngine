@@ -106,8 +106,15 @@ def test_discovery_does_not_import_gpu_libraries():
     subprocess.run([sys.executable, "-c", script], cwd=DIRECTORY, check=True)
 
 
-def test_weight_caching_selects_fused_grouped_and_swizzle_paths():
-    selected = select_cases(changed=("transformer_engine/pytorch/ops/op.py",))
+@pytest.mark.parametrize(
+    "source",
+    (
+        "transformer_engine/pytorch/ops/op.py",
+        "transformer_engine/pytorch/tensor/utils.py",
+    ),
+)
+def test_weight_caching_selects_fused_grouped_and_swizzle_paths(source):
+    selected = select_cases(changed=(source,))
     names = {case.name for case in selected}
     assert "macro.sequential_weight_cache_mlp_discrete.fwd_bwd.mxfp8" in names
     assert "macro.sequential_weight_cache_mlp_packed.fwd_bwd.mxfp8_primary" in names
@@ -115,6 +122,9 @@ def test_weight_caching_selects_fused_grouped_and_swizzle_paths():
     assert "micro.weight_swizzle_compact.fwd.mxfp8" in names
     assert "micro.weight_swizzle_grouped.fwd.nvfp4" in names
     assert "macro.sequential_weight_cache_linear.fwd_bwd.nvfp4_primary" in names
+    assert "macro.module_linear.fwd_bwd.nvfp4_primary" in names
+    for layout in ("discrete", "packed"):
+        assert f"macro.module_grouped_linear_{layout}.fwd_bwd.mxfp8_primary" in names
 
 
 @pytest.mark.parametrize("direction", ("fwd", "fwd_bwd"))
@@ -154,8 +164,7 @@ def test_native_weight_preparation_selects_row_scaled_nvfp4_grouped_cache(source
             for precision in ("nvfp4_row", "nvfp4_row_primary"):
                 assert (
                     f"macro.sequential_weight_cache_grouped_{parameter_layout}."
-                    f"{direction}.{precision}"
-                    in names
+                    f"{direction}.{precision}" in names
                 )
 
 

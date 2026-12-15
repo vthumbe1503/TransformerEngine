@@ -18,6 +18,7 @@ _SOURCES = (
     "transformer_engine/pytorch/module/grouped_linear.py",
     "transformer_engine/pytorch/ops/fused/",
     "transformer_engine/pytorch/module/base.py",
+    "transformer_engine/pytorch/tensor/utils.py",
     "transformer_engine/pytorch/csrc/extensions/cast.cpp",
     "transformer_engine/pytorch/csrc/extensions/swizzle.cpp",
     "transformer_engine/pytorch/csrc/extensions/grouped_mlp_experimental.cpp",
@@ -129,6 +130,22 @@ WEIGHT_CACHE_CASES = (
             ),
         )
         for operation in ("module_linear_partial", "sequential_weight_cache_linear_partial")
+    )
+    + tuple(
+        CaseSpec(
+            name=f"macro.{operation}.fwd_bwd.{precision}",
+            level="macro",
+            family="macro_module",
+            direction="fwd_bwd",
+            precision=precision,
+            sources=_SOURCES + ("transformer_engine/pytorch/module/linear.py",),
+            correctness=("tests/pytorch/test_weight_swizzle_in_layers.py",),
+        )
+        for operation, precision in (
+            ("module_grouped_linear_discrete", "mxfp8_primary"),
+            ("module_grouped_linear_packed", "mxfp8_primary"),
+            ("module_linear", "nvfp4_primary"),
+        )
     )
     + tuple(
         CaseSpec(
@@ -556,6 +573,7 @@ def _prepare_swizzle(spec, profile):
     from transformer_engine.pytorch.constants import DType
     from transformer_engine.pytorch.tensor import MXFP8Quantizer, NVFP4Quantizer
     from transformer_engine.pytorch.module import base
+    from transformer_engine.pytorch.tensor import utils as tensor_utils
 
     layout = spec.name.split(".")[1].removeprefix("weight_swizzle_")
     shape = (96, 160) if layout == "compact" else ((128, 128) if profile == "cpu" else (4096, 7168))
@@ -584,7 +602,14 @@ def _prepare_swizzle(spec, profile):
                 : shape[0] // 32, :
             ].contiguous()
     views = None
-    supports_cache = hasattr(base, "_get_gemm_views")
+    supports_split_cache = hasattr(base, "_get_gemm_swizzled_scales_views") and not (
+        layout == "grouped" and nvfp4
+    )
+    prepare_operands = getattr(tensor_utils, "_prepare_quantized_tensors_for_gemm", None)
+    supports_tensor_cache = prepare_operands is not None and not (layout == "grouped" and nvfp4)
+    supports_cache = hasattr(base, "_get_gemm_views") or (
+        layout != "discrete_ptrs" and (supports_split_cache or supports_tensor_cache)
+    )
     grouped_weight = None
     if layout == "grouped":
         dense = torch.randn((groups, *shape), dtype=torch.bfloat16, device="cuda")
@@ -657,6 +682,30 @@ def _prepare_swizzle(spec, profile):
                         )
                     )
                 views = pointer_outputs
+            elif supports_tensor_cache:
+                operands = [grouped_weight] if grouped_weight is not None else weights
+                views, _ = prepare_operands(
+                    operands,
+                    views if views is not None else [None] * len(operands),
+                    True,
+                    skip_flags[microbatch_index],
+                )
+            elif supports_split_cache:
+                if grouped_weight is not None:
+                    view, _ = base._get_grouped_tensor_gemm_swizzled_scales_view(
+                        grouped_weight,
+                        views[0] if views is not None else None,
+                        True,
+                        skip_flags[microbatch_index],
+                    )
+                    views = [view]
+                else:
+                    views, _ = base._get_gemm_swizzled_scales_views(
+                        weights,
+                        views if views is not None else [None] * len(weights),
+                        True,
+                        skip_flags[microbatch_index],
+                    )
             elif supports_cache:
                 views, _ = base._get_gemm_views(
                     [grouped_weight] if grouped_weight is not None else weights,

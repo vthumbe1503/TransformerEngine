@@ -195,7 +195,9 @@ not multiples of 128. All outputs and accumulated gradients have independent
 FP32 references at BF16 tolerances. FSDP communication remains separate.
 
 GroupedLinear additionally covers packed BF16 module/Sequential parameters and
-discrete/packed MXFP8 module parameters. MXFP8 module cases measure a complete
+discrete/packed MXFP8 module parameters, including primary quantized parameters
+in forward/backward. Primary NVFP4 Linear also covers forward/backward with
+2D weight quantization and deterministic scales. MXFP8 module cases measure a complete
 four-microbatch interval with one workspace refresh and three reuses; checks
 verify outputs, accumulated gradients and persistent workspace storage across
 intervals and graph replay. Existing Sequential cases cover ordinary and primary

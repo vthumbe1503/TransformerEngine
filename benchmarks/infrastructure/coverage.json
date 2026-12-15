@@ -2176,6 +2176,18 @@
       "family": "macro_module"
     },
     {
+      "name": "macro.module_grouped_linear_discrete.fwd_bwd.mxfp8_primary",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_packed.fwd_bwd.mxfp8_primary",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_linear.fwd_bwd.nvfp4_primary",
+      "family": "macro_module"
+    },
+    {
       "name": "macro.sequential_weight_cache_grouped_packed.fwd.bf16",
       "family": "macro_sequential"
     },
