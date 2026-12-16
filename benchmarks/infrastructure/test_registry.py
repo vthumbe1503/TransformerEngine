@@ -125,6 +125,8 @@ def test_weight_caching_selects_fused_grouped_and_swizzle_paths(source):
     assert "macro.module_linear.fwd_bwd.nvfp4_primary" in names
     for layout in ("discrete", "packed"):
         assert f"macro.module_grouped_linear_{layout}.fwd_bwd.mxfp8_primary" in names
+        for scaling in ("1d", "2d"):
+            assert f"macro.module_grouped_linear_{layout}.fwd_bwd.nvfp4_{scaling}_primary" in names
 
 
 @pytest.mark.parametrize("direction", ("fwd", "fwd_bwd"))

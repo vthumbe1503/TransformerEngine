@@ -197,7 +197,13 @@ FP32 references at BF16 tolerances. FSDP communication remains separate.
 GroupedLinear additionally covers packed BF16 module/Sequential parameters and
 discrete/packed MXFP8 module parameters, including primary quantized parameters
 in forward/backward. Primary NVFP4 Linear also covers forward/backward with
-2D weight quantization and deterministic scales. MXFP8 module cases measure a complete
+2D weight quantization and deterministic scales. Discrete and packed primary NVFP4
+GroupedLinear cases cover 1D and 2D weight scales, with deterministic RHT activation
+and gradient quantization. Their weight-gradient reference uses the independent
+PyTorch NVFP4 reference quantizer, alongside cached-versus-uncached checks for all
+outputs and gradients at BF16 tolerance. The grouped NVFP4 swizzle microcase
+exercises the tensor-layer cache helper and device no-op reuse when available.
+MXFP8 module cases measure a complete
 four-microbatch interval with one workspace refresh and three reuses; checks
 verify outputs, accumulated gradients and persistent workspace storage across
 intervals and graph replay. Existing Sequential cases cover ordinary and primary

@@ -1637,9 +1637,10 @@
     {
       "min_gpus": 1,
       "id": "swizzle",
-      "status": "planned",
+      "status": "representative",
       "operations": [
         "scale swizzle/unswizzle",
+        "GA4 MXFP8/NVFP4 single/multi/grouped scale preparation with persistent destinations and device no-ops",
         "block-scaling conversion",
         "batched MXFP8 packing",
         "BHSD MXFP8 swizzle"
@@ -2076,6 +2077,7 @@
         "Linear, GroupedLinear/list and graph-safe splits",
         "Primary MXFP8 Linear forward/backward with partial outer scale dimensions",
         "GroupedLinear discrete/packed BF16 and MXFP8 with workspace refresh/reuse intervals",
+        "Primary NVFP4 GroupedLinear discrete/packed GA4 with 1D/2D weights and deterministic RHT-aware gradient references",
         "LayerNorm, RMSNorm, LayerNormLinear, LayerNormMLP",
         "DotProductAttention"
       ],
@@ -2790,6 +2792,22 @@
     {
       "name": "macro.sequential_weight_cache_linear_partial.fwd_bwd.mxfp8_primary",
       "family": "macro_sequential"
+    },
+    {
+      "name": "macro.module_grouped_linear_discrete.fwd_bwd.nvfp4_1d_primary",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_discrete.fwd_bwd.nvfp4_2d_primary",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_packed.fwd_bwd.nvfp4_1d_primary",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_packed.fwd_bwd.nvfp4_2d_primary",
+      "family": "macro_module"
     }
   ],
   "deduplication_rules": [

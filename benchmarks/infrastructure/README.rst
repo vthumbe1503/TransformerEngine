@@ -91,6 +91,18 @@ the grouped cuBLASLt TN/NN/NT dispatch for BF16/MXFP8, with weight packing and
 quantization outside timing. These cases map the shared grouped-linear Python
 implementation as well as its module and op callers.
 
+``macro.module_grouped_linear_{discrete,packed}.fwd_bwd.nvfp4_{1d,2d}_primary``
+covers primary NVFP4 scale caches with both weight scaling modes. RHT remains
+enabled for grouped activations and gradients; stochastic rounding is disabled.
+The independent reference reuses the PyTorch NVFP4 reference quantizer for RHT
+weight-gradient operands instead of treating them as exactly representable.
+Outputs and every accumulated gradient also match an uncached Module interval
+at BF16 tolerance. Packed primary weights are populated per member, so 2D
+weights do not require unsupported grouped 2D quantization. Older TE targets
+without primary scale caching retain the equivalent uncached GA4 workload and
+do not need persistent workspace storage. ``micro.weight_swizzle_grouped.fwd.nvfp4``
+uses the tensor-layer cache helper when available, including device no-op reuse.
+
 ``gpu_graph_us`` measures CUDA events captured *inside* one graph containing
 ``--graph-calls`` invocations. This excludes Python replay submission and
 initialization, while retaining the device scheduling and memory traffic of

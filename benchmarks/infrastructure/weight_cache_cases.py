@@ -145,6 +145,10 @@ WEIGHT_CACHE_CASES = (
             ("module_grouped_linear_discrete", "mxfp8_primary"),
             ("module_grouped_linear_packed", "mxfp8_primary"),
             ("module_linear", "nvfp4_primary"),
+            ("module_grouped_linear_discrete", "nvfp4_1d_primary"),
+            ("module_grouped_linear_discrete", "nvfp4_2d_primary"),
+            ("module_grouped_linear_packed", "nvfp4_1d_primary"),
+            ("module_grouped_linear_packed", "nvfp4_2d_primary"),
         )
     )
     + tuple(
@@ -189,7 +193,9 @@ def _prepare_linear_interval(spec, profile):
     import torch
     import transformer_engine.pytorch as te
     from transformer_engine.common.recipe import MXFP8BlockScaling, NVFP4BlockScaling
+    from transformer_engine.pytorch.module import base
     from transformer_engine.pytorch.tensor import GroupedTensor
+    from transformer_engine.pytorch.tensor import utils as tensor_utils
 
     operation = spec.name.split(".")[1].removeprefix("sequential_weight_cache_")
     partial_outer = operation.endswith("_partial")
@@ -219,10 +225,15 @@ def _prepare_linear_interval(spec, profile):
     dtype = torch.bfloat16
     row_scaled_nvfp4 = spec.precision.startswith("nvfp4_row")
     rht_nvfp4 = spec.precision.startswith("nvfp4_rht")
+    module_nvfp4 = module and grouped and nvfp4
     if nvfp4:
-        recipe_options = dict(disable_rht=not rht_nvfp4, disable_stochastic_rounding=True)
-        if rht_nvfp4:
+        recipe_options = dict(
+            disable_rht=not (rht_nvfp4 or module_nvfp4), disable_stochastic_rounding=True
+        )
+        if rht_nvfp4 or spec.precision == "nvfp4_1d_primary":
             recipe_options["disable_2d_quantization"] = True
+        if module_nvfp4:
+            recipe_options["disable_2d_quantization"] = spec.precision == "nvfp4_1d_primary"
         if row_scaled_nvfp4:
             if "row_scaled_weight" not in inspect.signature(NVFP4BlockScaling).parameters:
                 raise UnsupportedCase("This TE version does not support row-scaled NVFP4 weights")
@@ -236,6 +247,9 @@ def _prepare_linear_interval(spec, profile):
         recipe = MXFP8BlockScaling() if quantized else None
     supports_cache = quantized and (
         module or "is_first_microbatch" in inspect.signature(te.ops.Sequential.forward).parameters
+    )
+    supports_primary_cache = hasattr(tensor_utils, "_prepare_quantized_tensors_for_gemm") or any(
+        hasattr(base, name) for name in ("_get_gemm_views", "_get_gemm_swizzled_scales_views")
     )
     if mlp:
         fused_type = getattr(te.ops.fused, "GroupedMLP_CuTeGEMMGLU", None)
@@ -370,9 +384,41 @@ def _prepare_linear_interval(spec, profile):
         expected_gradients = {
             name: leaf.grad.detach().clone() for name, leaf in reference_leaves.items()
         }
+        if module_nvfp4:
+            from transformer_engine.pytorch.custom_recipes.reference_nvfp4 import (
+                NVFP4QuantizerRef,
+                cast_from_fp4x2,
+            )
+            from transformer_engine.pytorch.custom_recipes.reference_utils import Fp4Formats
+
+            reference_quantizer = NVFP4QuantizerRef(
+                dtype=Fp4Formats.E2M1, rowwise=False, columnwise=True, with_rht=True
+            )
+
+            def reference_columnwise(value):
+                quantized_value = reference_quantizer.quantize(value)
+                data = cast_from_fp4x2(quantized_value.data_t, torch.float32)
+                scales = quantized_value.scale_t.float().repeat_interleave(16, dim=1)
+                return data * scales * (quantized_value.global_amax_col / (448 * 6))
+
+            weight_gradients = [
+                reference_columnwise(gradient_part)
+                @ reference_columnwise(input_part).T
+                * accumulation_steps
+                for input_part, gradient_part in zip(
+                    inputs.detach().chunk(groups), output_gradient.chunk(groups), strict=True
+                )
+            ]
+            if packed:
+                expected_gradients["weight"] = torch.stack(weight_gradients).reshape(
+                    parameters["weight"].shape
+                )
+            else:
+                for group_index, gradient in enumerate(weight_gradients):
+                    expected_gradients[f"weight{group_index}"] = gradient
     expected = expected.detach()
     uncached_output, uncached_gradients = None, {}
-    if rht_nvfp4:
+    if rht_nvfp4 or module_nvfp4:
         uncached_model = make_model()
         uncached_parameters = dict(uncached_model.named_parameters())
         with torch.no_grad():
@@ -384,26 +430,32 @@ def _prepare_linear_interval(spec, profile):
         uncached_leaves = {
             **uncached_parameters,
             "input": uncached_input,
-            "probabilities": uncached_probs,
         }
+        if mlp:
+            uncached_leaves["probabilities"] = uncached_probs
         if training:
             for leaf in uncached_leaves.values():
                 leaf.grad = torch.zeros(leaf.shape, dtype=dtype, device="cuda")
         with torch.set_grad_enabled(training):
             for _ in range(accumulation_steps):
                 with te.autocast(recipe=recipe):
-                    uncached_output = uncached_model(uncached_input, splits, uncached_probs, splits)
+                    uncached_output = (
+                        uncached_model(uncached_input, splits, uncached_probs, splits)
+                        if mlp
+                        else uncached_model(uncached_input, splits)
+                    )
                 if training:
                     uncached_output.backward(output_gradient)
         uncached_output = uncached_output.detach().clone()
-        uncached_operations = [
-            type(operation).__name__
-            for operation, _ in uncached_model._module_groups[0]._forward_ops
-        ]
-        if uncached_operations != ["GroupedMLP_CuTeGEMMGLU"]:
-            raise AssertionError(
-                f"Expected uncached CuTe grouped MLP fusion, got {uncached_operations}"
-            )
+        if mlp:
+            uncached_operations = [
+                type(operation).__name__
+                for operation, _ in uncached_model._module_groups[0]._forward_ops
+            ]
+            if uncached_operations != ["GroupedMLP_CuTeGEMMGLU"]:
+                raise AssertionError(
+                    f"Expected uncached CuTe grouped MLP fusion, got {uncached_operations}"
+                )
         if training:
             uncached_gradients = {
                 name: leaf.grad.detach().clone() for name, leaf in uncached_leaves.items()
@@ -418,6 +470,8 @@ def _prepare_linear_interval(spec, profile):
         "recipe": type(recipe).__name__ if quantized else None,
         "row_scaled_nvfp4": row_scaled_nvfp4,
         "rht_nvfp4": rht_nvfp4,
+        "module_rht_nvfp4": module_nvfp4,
+        "nvfp4_weight_2d": nvfp4 and not recipe.disable_2d_quantization,
         "accumulation_steps": accumulation_steps,
         "comparison": (
             "cached GA4 versus equivalent uncached GA4 on older TE"
@@ -428,9 +482,20 @@ def _prepare_linear_interval(spec, profile):
             "random signed powers of two before deterministic RHT/FP4 quantization; nonlinear"
             " intermediates are not exactly representable"
             if rht_nvfp4
-            else "random signed powers of two; exactly representable in both quantized orientations"
+            else (
+                "random signed powers of two; independently quantized RHT wgrad operands"
+                if module_nvfp4
+                else (
+                    "random signed powers of two; exactly representable in both quantized"
+                    " orientations"
+                )
+            )
         ),
-        "reference": "independent FP32 PyTorch linear/SiLU/autograd; BF16 output",
+        "reference": (
+            "independent FP32 PyTorch linear/autograd and NVFP4QuantizerRef RHT wgrad; BF16 output"
+            if module_nvfp4
+            else "independent FP32 PyTorch linear/SiLU/autograd; BF16 output"
+        ),
         "tolerance_basis": (
             "RHT and nonlinear E2M1 intermediate quantization: relative L2 <= 0.25, matching"
             " the E2M1 epsilon and grouped-MLP NVFP4 test relative tolerance; additional"
@@ -505,7 +570,7 @@ def _prepare_linear_interval(spec, profile):
                 torch.testing.assert_close(leaves[name].grad, gradient, rtol=0.016, atol=1e-5)
         if module:
             metadata["dispatch"] = "module grouped tensor" if grouped else "module Linear"
-            if quantized and grouped:
+            if quantized and grouped and (not primary or supports_primary_cache):
                 current_pointers = tuple(
                     buffer.data_ptr()
                     for workspace in model._fp8_workspaces.values()
@@ -542,6 +607,7 @@ def _prepare_linear_interval(spec, profile):
         metadata=metadata,
         implementation={
             "cache_api_available": supports_cache,
+            "primary_scale_cache_available": supports_primary_cache if primary else None,
             "cache_schedule": (
                 [True, False, False, False] if supports_cache else [None] * accumulation_steps
             ),
@@ -606,7 +672,7 @@ def _prepare_swizzle(spec, profile):
         layout == "grouped" and nvfp4
     )
     prepare_operands = getattr(tensor_utils, "_prepare_quantized_tensors_for_gemm", None)
-    supports_tensor_cache = prepare_operands is not None and not (layout == "grouped" and nvfp4)
+    supports_tensor_cache = prepare_operands is not None
     supports_cache = hasattr(base, "_get_gemm_views") or (
         layout != "discrete_ptrs" and (supports_split_cache or supports_tensor_cache)
     )
