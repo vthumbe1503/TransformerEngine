@@ -42,6 +42,11 @@ def parse_arguments():
     )
     parser.add_argument("--level", choices=("micro", "macro", "all"), default="all")
     parser.add_argument("--target", choices=("cpu", "gpu", "both"), default="both")
+    parser.add_argument(
+        "--profile",
+        choices=("cpu", "gpu"),
+        help="Override workload shapes independently of timing target; defaults to each target",
+    )
     parser.add_argument("--output", type=Path, help="Required JSON result path for measurements")
     parser.add_argument("--label", default="experiment")
     parser.add_argument("--warmup", type=positive, default=25)
@@ -153,7 +158,15 @@ def main():
         "environment": environment(root, directory, torch, args.image, args.image_digest),
         "settings": {
             name: getattr(args, name)
-            for name in ("warmup", "samples", "graph_calls", "host_calls", "seed", "threads")
+            for name in (
+                "warmup",
+                "samples",
+                "graph_calls",
+                "host_calls",
+                "seed",
+                "threads",
+                "profile",
+            )
         },
         "measurement_contract": {
             "gpu": "cuda_graph_external_events_inside_capture_v1",
@@ -177,7 +190,7 @@ def main():
                 if torch.cuda.device_count() < spec.min_gpus:
                     raise UnsupportedCase(f"Requires {spec.min_gpus} GPUs")
                 torch.manual_seed(args.seed)
-                prepared = prepare_case(spec, target)
+                prepared = prepare_case(spec, args.profile or target)
                 row["metadata"] = prepared.metadata
                 row["implementation"] = prepared.implementation
                 warmup(prepared, torch, args.warmup)

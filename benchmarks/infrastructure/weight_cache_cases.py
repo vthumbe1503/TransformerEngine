@@ -32,6 +32,23 @@ _SOURCES = (
     "transformer_engine/common/util/utils.cu",
 )
 _OPERATIONS = ("linear", "grouped_discrete", "grouped_packed", "mlp_discrete", "mlp_packed")
+_MODULE_TABLE_SHAPES = {
+    **{
+        f"macro.module_linear.fwd_bwd.mxfp8_primary.m{tokens}_k8192_n8192": (
+            tokens,
+            8192,
+            8192,
+            1,
+        )
+        for tokens in (1024, 8192)
+    },
+    **{
+        f"macro.module_grouped_linear_{layout}.fwd_bwd.mxfp8_primary."
+        f"g8_m{tokens}_k7168_n4096": (tokens, 7168, 4096, 8)
+        for layout in ("split", "discrete", "packed")
+        for tokens in (1024, 8192)
+    },
+}
 WEIGHT_CACHE_CASES = (
     tuple(
         CaseSpec(
@@ -142,6 +159,8 @@ WEIGHT_CACHE_CASES = (
             correctness=("tests/pytorch/test_weight_swizzle_in_layers.py",),
         )
         for operation, precision in (
+            ("module_linear", "mxfp8_primary"),
+            ("module_grouped_linear_split", "mxfp8_primary"),
             ("module_grouped_linear_discrete", "mxfp8_primary"),
             ("module_grouped_linear_packed", "mxfp8_primary"),
             ("module_linear", "nvfp4_primary"),
@@ -150,6 +169,18 @@ WEIGHT_CACHE_CASES = (
             ("module_grouped_linear_packed", "nvfp4_1d_primary"),
             ("module_grouped_linear_packed", "nvfp4_2d_primary"),
         )
+    )
+    + tuple(
+        CaseSpec(
+            name=name,
+            level="macro",
+            family="macro_module",
+            direction="fwd_bwd",
+            precision="mxfp8_primary",
+            sources=_SOURCES + ("transformer_engine/pytorch/module/linear.py",),
+            correctness=("tests/pytorch/test_weight_swizzle_in_layers.py",),
+        )
+        for name in _MODULE_TABLE_SHAPES
     )
     + tuple(
         CaseSpec(
@@ -194,6 +225,7 @@ def _prepare_linear_interval(spec, profile):
     import transformer_engine.pytorch as te
     from transformer_engine.common.recipe import MXFP8BlockScaling, NVFP4BlockScaling
     from transformer_engine.pytorch.module import base
+    from transformer_engine.pytorch.quantization import FP8GlobalStateManager
     from transformer_engine.pytorch.tensor import GroupedTensor
     from transformer_engine.pytorch.tensor import utils as tensor_utils
 
@@ -204,6 +236,7 @@ def _prepare_linear_interval(spec, profile):
     if module:
         operation = operation.replace("module_grouped_linear_", "grouped_").removeprefix("module_")
     grouped = operation != "linear"
+    legacy_split = module and operation == "grouped_split"
     mlp = operation.startswith("mlp_")
     packed = operation.endswith("_packed")
     primary = spec.precision.endswith("_primary")
@@ -220,6 +253,10 @@ def _prepare_linear_interval(spec, profile):
         rows_per_group, hidden, intermediate = (
             (32, 32, 16) if profile == "cpu" else (96, 7168, 2080)
         )
+    if spec.name in _MODULE_TABLE_SHAPES and profile == "gpu":
+        rows, hidden, output_features, groups = _MODULE_TABLE_SHAPES[spec.name]
+        rows_per_group = rows // groups
+        intermediate = output_features // 2
     rows = groups * rows_per_group
     accumulation_steps = 4 if quantized else 1
     dtype = torch.bfloat16
@@ -248,15 +285,20 @@ def _prepare_linear_interval(spec, profile):
     supports_cache = quantized and (
         module or "is_first_microbatch" in inspect.signature(te.ops.Sequential.forward).parameters
     )
-    supports_primary_cache = hasattr(tensor_utils, "_prepare_quantized_tensors_for_gemm") or any(
-        hasattr(base, name) for name in ("_get_gemm_views", "_get_gemm_swizzled_scales_views")
-    )
+    supports_primary_cache = any(
+        hasattr(tensor_utils, name)
+        for name in (
+            "get_quantized_weight_workspaces",
+            "get_group_quantized_weight_workspace",
+            "_prepare_quantized_tensors_for_gemm",
+        )
+    ) or any(hasattr(base, name) for name in ("_get_gemm_views", "_get_gemm_swizzled_scales_views"))
     if mlp:
         fused_type = getattr(te.ops.fused, "GroupedMLP_CuTeGEMMGLU", None)
         if fused_type is None or not fused_type.is_supported():
             raise UnsupportedCase("The fused CuTe grouped MLP is unavailable")
     split_alignment = 256 if quantized else 1
-    if grouped and not mlp:
+    if grouped and not mlp and not legacy_split:
         from transformer_engine.pytorch.module.grouped_linear import (
             is_module_grouped_tensor_path_supported,
         )
@@ -288,7 +330,7 @@ def _prepare_linear_interval(spec, profile):
                     2 * intermediate,
                     bias=False,
                     single_grouped_weight=packed,
-                    use_grouped_tensor=True,
+                    use_grouped_tensor=not legacy_split,
                     device="cuda",
                     params_dtype=dtype,
                 )
@@ -340,7 +382,14 @@ def _prepare_linear_interval(spec, profile):
                 parameter.grad = torch.zeros(parameter.shape, dtype=dtype, device="cuda")
     inputs = signed_values((rows, hidden), -3).requires_grad_(training)
     probabilities = torch.full((rows,), 0.5, dtype=dtype, device="cuda", requires_grad=training)
-    splits = torch.full((groups,), rows_per_group, dtype=torch.int64, device="cuda")
+    splits = (
+        [rows_per_group] * groups
+        if legacy_split
+        else torch.full((groups,), rows_per_group, dtype=torch.int64, device="cuda")
+    )
+    graph_skip_flag = (
+        torch.zeros(1, dtype=torch.float32, device="cuda") if module and quantized else None
+    )
     reference_input = inputs.detach().float().requires_grad_(training)
     reference_probs = probabilities.detach().float().requires_grad_(training)
     leaves = {**parameters, "input": inputs}
@@ -466,6 +515,8 @@ def _prepare_linear_interval(spec, profile):
         "weight_shape": [2 * intermediate, hidden],
         "groups": groups,
         "single_grouped_weight": packed,
+        "legacy_split_quantization": legacy_split,
+        "fuse_wgrad_accumulation": False,
         "primary_parameters": primary,
         "recipe": type(recipe).__name__ if quantized else None,
         "row_scaled_nvfp4": row_scaled_nvfp4,
@@ -473,6 +524,14 @@ def _prepare_linear_interval(spec, profile):
         "module_rht_nvfp4": module_nvfp4,
         "nvfp4_weight_2d": nvfp4 and not recipe.disable_2d_quantization,
         "accumulation_steps": accumulation_steps,
+        "cache_control": (
+            {
+                "eager": "host is_first_microbatch schedule; no device flag",
+                "graph": "device flag filled before each microbatch; fill cost included",
+            }
+            if module and quantized
+            else None
+        ),
         "comparison": (
             "cached GA4 versus equivalent uncached GA4 on older TE"
             if quantized
@@ -520,21 +579,39 @@ def _prepare_linear_interval(spec, profile):
     }
 
     def run():
-        with torch.set_grad_enabled(training):
-            if training:
-                for leaf in leaves.values():
-                    leaf.grad.zero_()
-            for microbatch_index in range(accumulation_steps):
-                kwargs = {"is_first_microbatch": microbatch_index == 0} if supports_cache else {}
-                with te.autocast(enabled=quantized, recipe=recipe):
-                    if mlp:
-                        output = model(inputs, splits, probabilities, splits, **kwargs)
-                    elif grouped:
-                        output = model(inputs, splits, **kwargs)
-                    else:
-                        output = model(inputs, **kwargs)
+        previous_skip_flag = FP8GlobalStateManager.get_skip_fp8_weight_update_tensor()
+        graph_control = graph_skip_flag is not None and FP8GlobalStateManager.fp8_graph_capturing()
+        if module and quantized:
+            FP8GlobalStateManager.quantization_state.skip_fp8_weight_update_tensor = (
+                graph_skip_flag if graph_control else None
+            )
+        try:
+            with torch.set_grad_enabled(training):
                 if training:
-                    output.backward(output_gradient)
+                    for leaf in leaves.values():
+                        leaf.grad.zero_()
+                for microbatch_index in range(accumulation_steps):
+                    if graph_control:
+                        FP8GlobalStateManager.set_skip_fp8_weight_update_tensor(
+                            microbatch_index != 0
+                        )
+                    kwargs = (
+                        {"is_first_microbatch": microbatch_index == 0} if supports_cache else {}
+                    )
+                    with te.autocast(enabled=quantized, recipe=recipe):
+                        if mlp:
+                            output = model(inputs, splits, probabilities, splits, **kwargs)
+                        elif grouped:
+                            output = model(inputs, splits, **kwargs)
+                        else:
+                            output = model(inputs, **kwargs)
+                    if training:
+                        output.backward(output_gradient)
+        finally:
+            if module and quantized:
+                FP8GlobalStateManager.quantization_state.skip_fp8_weight_update_tensor = (
+                    previous_skip_flag
+                )
         return output
 
     def assert_value(name, actual, reference):
@@ -569,8 +646,12 @@ def _prepare_linear_interval(spec, profile):
             for name, gradient in uncached_gradients.items():
                 torch.testing.assert_close(leaves[name].grad, gradient, rtol=0.016, atol=1e-5)
         if module:
-            metadata["dispatch"] = "module grouped tensor" if grouped else "module Linear"
-            if quantized and grouped and (not primary or supports_primary_cache):
+            metadata["dispatch"] = (
+                "module split-quantize grouped GEMM"
+                if legacy_split
+                else ("module grouped tensor" if grouped else "module Linear")
+            )
+            if quantized and (not primary or supports_primary_cache):
                 current_pointers = tuple(
                     buffer.data_ptr()
                     for workspace in model._fp8_workspaces.values()
@@ -611,6 +692,7 @@ def _prepare_linear_interval(spec, profile):
             "cache_schedule": (
                 [True, False, False, False] if supports_cache else [None] * accumulation_steps
             ),
+            "device_noop_schedule": [0, 1, 1, 1] if module and quantized else None,
             **(
                 {
                     "primary_scale_shapes": {
@@ -672,9 +754,15 @@ def _prepare_swizzle(spec, profile):
         layout == "grouped" and nvfp4
     )
     prepare_operands = getattr(tensor_utils, "_prepare_quantized_tensors_for_gemm", None)
+    prepare_weights = getattr(tensor_utils, "get_quantized_weight_workspaces", None)
+    prepare_grouped_weight = getattr(tensor_utils, "get_group_quantized_weight_workspace", None)
     supports_tensor_cache = prepare_operands is not None
+    supports_weight_cache = (
+        prepare_grouped_weight is not None if layout == "grouped" else prepare_weights is not None
+    )
     supports_cache = hasattr(base, "_get_gemm_views") or (
-        layout != "discrete_ptrs" and (supports_split_cache or supports_tensor_cache)
+        layout != "discrete_ptrs"
+        and (supports_split_cache or supports_tensor_cache or supports_weight_cache)
     )
     grouped_weight = None
     if layout == "grouped":
@@ -748,6 +836,22 @@ def _prepare_swizzle(spec, profile):
                         )
                     )
                 views = pointer_outputs
+            elif supports_weight_cache:
+                if grouped_weight is not None:
+                    view, _ = prepare_grouped_weight(
+                        grouped_weight,
+                        views[0] if views is not None else None,
+                        True,
+                        skip_flags[microbatch_index],
+                    )
+                    views = [view]
+                else:
+                    views, _ = prepare_weights(
+                        weights,
+                        views if views is not None else [None] * len(weights),
+                        True,
+                        skip_flags[microbatch_index],
+                    )
             elif supports_tensor_cache:
                 operands = [grouped_weight] if grouped_weight is not None else weights
                 views, _ = prepare_operands(

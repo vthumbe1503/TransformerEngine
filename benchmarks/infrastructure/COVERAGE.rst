@@ -230,6 +230,26 @@ accumulated gradient at BF16 tolerance (rtol 0.016, atol 1e-5), outside timing.
 Existing MXFP8 and exact-linear tolerances remain unchanged. Both reference
 paths require actual ``GroupedMLP_CuTeGEMMGLU`` fusion.
 
+Primary MXFP8 Module table cases add Linear ``8192 -> 8192`` and eight-expert
+GroupedLinear ``7168 -> 4096``, with 1024 and 8192 total tokens. The grouped
+cases distinguish legacy split quantization, grouped-tensor per-expert weights,
+and packed grouped parameters. Legacy splits are precomputed Python lists,
+not GPU tensors copied to the host during capture. Explicit shape suffixes
+select this GPU grid; CPU profiles retain the smaller legal dispatch shapes.
+Use ``--profile gpu --target both`` to measure graph device time and eager
+submission/completion for the same representative shapes, and the default
+CPU profiles separately for host-overhead comparisons.
+
+Module intervals use ordinary autograd weight-gradient accumulation, not
+``fuse_wgrad_accumulation``. Eager calls use the host first-microbatch schedule;
+graph capture uses a persistent device skip tensor with the schedule
+``[0, 1, 1, 1]``. Its per-microbatch fill operations are included in graph
+timing. Every graph invocation includes gradient zeroing and all four
+microbatches, rather than measuring only cache reuse. The current dense and
+grouped workspace helpers are detected independently, while older TE versions
+keep their existing uncached swizzle compositions. Cache availability belongs
+to implementation metadata, not to the comparable numerical workload.
+
 Extend macro coverage with low-precision recipes, training-forward and
 isolated-backward semantics, BatchedLinear, MultiheadAttention,
 TransformerLayer, GDN/GDN2/GDP/KDA and fused MLA. Add norm-linear,

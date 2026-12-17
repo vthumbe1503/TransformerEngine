@@ -11,6 +11,7 @@ import pytest
 from cases import CASES, select_cases
 from micro_cases import _quantizer
 from run import check_coverage
+from weight_cache_cases import _MODULE_TABLE_SHAPES
 
 DIRECTORY = Path(__file__).resolve().parent
 ROOT = DIRECTORY.parents[1]
@@ -123,10 +124,27 @@ def test_weight_caching_selects_fused_grouped_and_swizzle_paths(source):
     assert "micro.weight_swizzle_grouped.fwd.nvfp4" in names
     assert "macro.sequential_weight_cache_linear.fwd_bwd.nvfp4_primary" in names
     assert "macro.module_linear.fwd_bwd.nvfp4_primary" in names
+    assert "macro.module_linear.fwd_bwd.mxfp8_primary" in names
+    assert "macro.module_grouped_linear_split.fwd_bwd.mxfp8_primary" in names
     for layout in ("discrete", "packed"):
         assert f"macro.module_grouped_linear_{layout}.fwd_bwd.mxfp8_primary" in names
         for scaling in ("1d", "2d"):
             assert f"macro.module_grouped_linear_{layout}.fwd_bwd.nvfp4_{scaling}_primary" in names
+
+
+def test_module_primary_cache_table_covers_large_linear_and_all_grouped_layouts():
+    selected = select_cases(patterns=("macro.module_*.fwd_bwd.mxfp8_primary.*",))
+    assert {case.name for case in selected} == set(_MODULE_TABLE_SHAPES)
+    assert len(selected) == 8
+    for tokens in (1024, 8192):
+        assert _MODULE_TABLE_SHAPES[
+            f"macro.module_linear.fwd_bwd.mxfp8_primary.m{tokens}_k8192_n8192"
+        ] == (tokens, 8192, 8192, 1)
+        for layout in ("split", "discrete", "packed"):
+            assert _MODULE_TABLE_SHAPES[
+                f"macro.module_grouped_linear_{layout}.fwd_bwd.mxfp8_primary."
+                f"g8_m{tokens}_k7168_n4096"
+            ] == (tokens, 7168, 4096, 8)
 
 
 @pytest.mark.parametrize("direction", ("fwd", "fwd_bwd"))

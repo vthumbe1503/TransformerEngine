@@ -9,6 +9,19 @@ from protocol import PreparedCase
 from timing import host_diagnostics, measure_host, summarize, without_gc
 
 
+@pytest.mark.parametrize("profile", (None, "cpu", "gpu"))
+def test_shape_profile_does_not_change_timing_target(monkeypatch, profile):
+    from run import parse_arguments
+
+    arguments = ["run.py", "--target", "both", "--list"]
+    if profile is not None:
+        arguments.extend(("--profile", profile))
+    monkeypatch.setattr("sys.argv", arguments)
+    _, parsed = parse_arguments()
+    assert parsed.target == "both"
+    assert parsed.profile == profile
+
+
 def test_host_submission_excludes_gpu_drain():
     events = []
     timestamps = iter((1000, 5000, 25000))

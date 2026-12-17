@@ -2076,6 +2076,8 @@
       "operations": [
         "Linear, GroupedLinear/list and graph-safe splits",
         "Primary MXFP8 Linear forward/backward with partial outer scale dimensions",
+        "Primary MXFP8 Linear 8192x8192 and eight-expert GroupedLinear 7168x4096 at 1024/8192 total tokens; split-quantize and discrete/packed grouped-tensor dispatch",
+        "Module primary-weight GA4 eager refresh/reuse and captured device no-op schedule with stable workspace buffers",
         "GroupedLinear discrete/packed BF16 and MXFP8 with workspace refresh/reuse intervals",
         "Primary NVFP4 GroupedLinear discrete/packed GA4 with 1D/2D weights and deterministic RHT-aware gradient references",
         "LayerNorm, RMSNorm, LayerNormLinear, LayerNormMLP",
@@ -2175,6 +2177,46 @@
     },
     {
       "name": "macro.module_grouped_linear_packed.fwd_bwd.mxfp8",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_linear.fwd_bwd.mxfp8_primary",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_split.fwd_bwd.mxfp8_primary",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_linear.fwd_bwd.mxfp8_primary.m1024_k8192_n8192",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_linear.fwd_bwd.mxfp8_primary.m8192_k8192_n8192",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_split.fwd_bwd.mxfp8_primary.g8_m1024_k7168_n4096",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_split.fwd_bwd.mxfp8_primary.g8_m8192_k7168_n4096",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_discrete.fwd_bwd.mxfp8_primary.g8_m1024_k7168_n4096",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_discrete.fwd_bwd.mxfp8_primary.g8_m8192_k7168_n4096",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_packed.fwd_bwd.mxfp8_primary.g8_m1024_k7168_n4096",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_grouped_linear_packed.fwd_bwd.mxfp8_primary.g8_m8192_k7168_n4096",
       "family": "macro_module"
     },
     {

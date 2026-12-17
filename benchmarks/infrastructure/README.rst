@@ -40,6 +40,19 @@ runtime commit; record verified artifact identifiers in the dependency manifest.
 Measurement contracts
 ---------------------
 
+Timing targets and workload shapes
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+By default, ``--target cpu`` uses minimal legal workloads to expose host
+overhead, while ``--target gpu`` uses representative workloads. Override
+the shape selection with ``--profile cpu|gpu`` without changing the timer.
+For example, ``--target both --profile gpu`` measures eager submission and
+synchronized completion alongside CUDA-graph device time at identical
+representative shapes. These eager completion measurements are end-to-end
+latencies, not isolated CPU overhead. Use the default CPU profile separately
+for minimal-workload host-overhead comparisons. The chosen profile is recorded
+in the artifact settings and workload metadata.
+
 MXFP8 partial outer dimensions
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
