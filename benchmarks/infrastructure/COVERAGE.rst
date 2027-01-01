@@ -177,14 +177,65 @@ MoE, loss, optimizer and utilities
   aligned splits, pointer packing/copy and memset. Standalone segmented top-k
   is a separately planned family.
 
+Paired PyTorch frontend cases
+-----------------------------
+
+The ``--frontend python`` and ``--frontend cpp`` selections cover the same public
+BF16 calls in inference and forward plus backward. Each ``micro.op_*`` case
+measures one invocation of GELU, SwiGLU, Linear, BatchedLinear, LayerNorm or
+RMSNorm, including all component kernels. The macro cases cover Linear,
+GroupedLinear with preallocated CPU splits, LayerNorm, RMSNorm, LayerNormLinear,
+LayerNormMLP, Fp8Padding, Fp8Unpadding, causal DotProductAttention,
+MultiheadAttention and TransformerLayer. Sequential cases cover Linear alone,
+Linear-GELU-Linear with or without LayerNorm and a grouped SwiGLU MLP.
+Single-op dispatch and a one-layer Sequential exercise distinct frontend paths.
+
+Default input shapes are ``[1, 32]`` for CPU and ``[1024, 1024]`` for GPU, per group
+for four-group GroupedLinear and two-group BatchedLinear. BatchedLinear covers
+batch dimensions 0 and -2. The latter uses two rows per group on CPU to keep a
+nontrivial stride. MLP intermediate width is four times the hidden size.
+SwiGLU applies SiLU to the first half and multiplies by the second half.
+Padding and unpadding use 16-row alignment with unpadded splits ``[1, 2]``
+on CPU and ``[255, 257, 511, 513]`` on GPU, with exact row and gradient checks.
+
+The split Linear autocast cases use FP32 inputs and three named FP32 weight
+and bias pairs. Query, key and value widths are ``[32, 16, 16]`` for CPU
+and ``[1024, 512, 512]`` for GPU. Each forward includes entering and exiting
+CUDA BF16 autocast. The reference concatenates the parameters in query, key,
+value order, explicitly casts operands to BF16 and applies PyTorch Linear.
+The training case runs backward outside autocast and checks the FP32 input
+gradient and all six FP32 parameter gradients.
+
+Causal attention uses separate SBHD tensors with shapes ``[2, 1, 1, 64]`` for
+CPU and ``[512, 1, 8, 64]`` for GPU, with dropout disabled. MultiheadAttention
+and the pre-LayerNorm encoder take the corresponding hidden states with the
+last two dimensions merged. Both use fused, head-interleaved QKV parameters.
+The encoder has a GELU MLP, two residual additions and zero hidden dropout.
+The independent PyTorch reference computes causal scores and probabilities
+in FP32 with BF16 stage boundaries. The C++ path uses ATen scaled dot product
+attention, so GPU kernels can differ.
+
+All cases check the output and every applicable input and parameter gradient
+against PyTorch operations after eager execution. Graph-safe cases repeat the
+checks after graph replay. Quantization, distributed execution and Python
+fallback are outside this set.
+
+The grouped Sequential passes a preallocated CPU split tensor to both
+GroupedLinear ops, with SwiGLU between them. The first projection produces
+two vectors of four times the hidden size per token. The Python ops copy
+splits to CUDA on each call, which may synchronize the host. Both frontends
+measure this case only in eager mode. The GroupedLinear module with host
+splits remains available for graph capture.
+
 Macro coverage
 --------------
 
 The initial macro cases compare native PyTorch references for outputs and all
 input/parameter gradients. They cover forward inference and forward+backward
 for Linear, GroupedLinear with host and graph-safe device splits, LayerNorm,
-RMSNorm, LayerNormLinear, LayerNormMLP, and DotProductAttention; Sequential
-Linear, LayerNorm-Linear-GELU-Linear, and GroupedLinear-GELU-GroupedLinear.
+RMSNorm, LayerNormLinear, LayerNormMLP, DotProductAttention, MultiheadAttention
+and TransformerLayer. Sequential cases include Linear, LayerNorm-Linear-GELU-Linear
+and grouped MLPs with GELU or SwiGLU.
 The 12-Identity Sequential control measures CPU frontend work only.
 
 Primary MXFP8 Linear and Sequential BasicLinear partial-outer cases cover

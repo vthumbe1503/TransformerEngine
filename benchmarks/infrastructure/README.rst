@@ -53,6 +53,62 @@ latencies, not isolated CPU overhead. Use the default CPU profile separately
 for minimal-workload host-overhead comparisons. The chosen profile is recorded
 in the artifact settings and workload metadata.
 
+Compare the Python and C++ PyTorch frontends
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Build the feature once and run both APIs on that build. Set ``TE_PATH`` to the
+feature checkout and provide the same image identity for both commands. From
+the benchmark checkout, run
+
+.. code-block:: bash
+
+    NVTE_PYTORCH_CPP=0 python benchmarks/infrastructure/run.py --frontend python --te-root "$TE_PATH" \
+        --target both --label python --output /tmp/python.json
+    NVTE_PYTORCH_CPP=1 python benchmarks/infrastructure/run.py --frontend cpp --te-root "$TE_PATH" \
+        --target both --label cpp --output /tmp/cpp.json
+    python benchmarks/infrastructure/compare.py /tmp/python.json /tmp/cpp.json
+
+Set the switch before importing TE in each process. Leaving
+``NVTE_PYTORCH_CPP`` unset also selects Python. The runner rejects Python
+measurements when C++ aliases are active. With ``--frontend cpp``, the runner
+uses the public ``te`` API when both ``te.Linear`` and ``te.ops.Sequential``
+alias their C++ counterparts. With aliases disabled, it uses ``te.cpp``
+directly. The result records the selected API and checks each measured class.
+
+The comparator reports the switch as informational when it is the only
+environment variable changed and both runs used the public API with matching
+frontend labels. All other environment checks still apply.
+
+Either frontend flag restricts selection to matching BF16 cases. Add the same
+``--case`` pattern to both runs to narrow the comparison, for example
+``--case 'micro.op_gelu.*'`` or ``--case 'macro.sequential_mlp.*'``. Use
+``--frontend cpp --list`` to see the full paired set without importing TE.
+With aliases disabled, omitting the flag selects the full Python registry.
+
+The C++ run enters ``te.cpp.require_native()`` once around the entire measurement
+so Python fallback fails the run. The Python run also works on older TE builds
+without ``te.cpp``. The artifact records frontend, module class and observed
+Python fusions in implementation details. Both runs use the same reference
+checks, gradient reset, shapes and case IDs. Compare ``host_submit_us`` to assess
+eager CPU overhead. Inspect ``completion_us`` and ``gpu_graph_us`` separately,
+since changing the frontend may also change device kernels. In particular,
+DotProductAttention, MultiheadAttention and the TransformerLayer encoder use
+ATen scaled dot product attention in C++. Leave TE attention backend overrides
+unset for these cases and use ``--trace`` on a single case and target to inspect
+the selected device kernels.
+
+The paired set includes 46 eager workloads and 44 CUDA graph workloads.
+Use ``--case 'macro.module_linear_split_autocast.*'`` with both commands for a
+split Linear projection with FP32 inputs and parameters. Each measured forward
+enters CUDA BF16 autocast and exits before backward.
+
+``macro.sequential_grouped_swiglu_host.*`` takes preallocated CPU split tensors.
+The Python implementation copies them to CUDA during each grouped operation,
+which may block the caller. Its timing includes those transfers. Both frontends
+measure this pair only on the CPU target. Use ``--target cpu`` or ``--target both``
+to include it. The standalone GroupedLinear module can also run under graph
+capture with host splits.
+
 MXFP8 partial outer dimensions
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

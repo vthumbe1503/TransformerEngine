@@ -10,7 +10,7 @@ import sys
 import traceback
 
 from artifacts import environment, loaded_cudnn_libraries, write_result
-from cases import CASES, prepare_case, select_cases
+from cases import CASES, case_targets, prepare_case, select_cases
 from protocol import UnsupportedCase
 from timing import host_diagnostics, measure_graph, measure_host, warmup
 
@@ -39,6 +39,11 @@ def parse_arguments():
     )
     parser.add_argument(
         "--changed", action="append", default=[], help="Changed repository source path"
+    )
+    parser.add_argument(
+        "--frontend",
+        choices=("python", "cpp"),
+        help="Select paired BF16 PyTorch cases and run them with the specified implementation",
     )
     parser.add_argument("--level", choices=("micro", "macro", "all"), default="all")
     parser.add_argument("--target", choices=("cpu", "gpu", "both"), default="both")
@@ -83,7 +88,10 @@ def check_coverage(root, catalog):
     return {
         "unmapped": sorted(actual - expected),
         "stale": sorted(path for path in expected if not (root / path).is_file()),
-        "note": "File mapping is not proof of kernel/dispatch coverage; review new variants in existing files",
+        "note": (
+            "File mapping is not proof of kernel/dispatch coverage; review new variants in existing"
+            " files"
+        ),
     }
 
 
@@ -104,6 +112,27 @@ def record_trace(case, torch, destination):
     return sorted({event.name for event in profiler.events() if "CUDA" in str(event.device_type)})
 
 
+def _resolve_frontend(te, requested):
+    """Use the process-wide public aliases when both modules and ops have switched."""
+    cpp = getattr(te, "cpp", None)
+    if requested == "cpp" and not hasattr(cpp, "require_native"):
+        raise ValueError("The selected TE revision lacks the native PyTorch frontend")
+    if cpp is None:
+        return None
+    modules = te.Linear is cpp.Linear
+    ops = te.ops.Sequential is cpp.ops.Sequential
+    if modules != ops:
+        raise ValueError("Inconsistent C++ aliases for te.Linear and te.ops.Sequential")
+    if requested == "cpp":
+        return te if modules else cpp
+    if modules:
+        raise ValueError(
+            "C++ aliases are enabled. Use --frontend cpp or unset NVTE_PYTORCH_CPP "
+            "before launching the Python benchmark"
+        )
+    return None
+
+
 def main():
     parser, args = parse_arguments()
     if not 0 <= args.seed < 2**64:
@@ -122,7 +151,7 @@ def main():
     if len({case.name for case in CASES}) != len(CASES):
         raise ValueError("Duplicate canonical case names")
     try:
-        selected = select_cases(args.case, args.level, args.changed)
+        selected = select_cases(args.case, args.level, args.changed, args.frontend)
     except ValueError as error:
         parser.error(str(error))
     selection_note = (
@@ -131,6 +160,12 @@ def main():
     )
     if args.changed:
         print(selection_note, file=sys.stderr)
+    targets = ("cpu", "gpu") if args.target == "both" else (args.target,)
+    selected = [case for case in selected if case_targets(case, targets)]
+    if not selected:
+        parser.error(
+            "The selected grouped Sequential with host splits requires --target cpu or both"
+        )
     if args.list:
         print(json.dumps([asdict(case) for case in selected], indent=2))
         return 0
@@ -145,12 +180,13 @@ def main():
         parser.error("CUDA is required, including for CPU overhead of real GPU operations")
     torch.set_num_threads(args.threads)
     torch.set_num_interop_threads(args.threads)
-    targets = ("cpu", "gpu") if args.target == "both" else (args.target,)
     payload = {
         "schema_version": 1,
         "run_status": "running",
         "requested_results": [
-            {"case": spec.name, "target": target} for spec in selected for target in targets
+            {"case": spec.name, "target": target}
+            for spec in selected
+            for target in case_targets(spec, targets)
         ],
         "selection": {"changed_paths": args.changed, "coverage_note": selection_note},
         "label": args.label,
@@ -179,10 +215,25 @@ def main():
         payload["environment"]["dependency_manifest"] = json.loads(
             args.dependency_manifest.read_text()
         )
+    import transformer_engine.pytorch as te
+
+    try:
+        api = _resolve_frontend(te, args.frontend)
+    except ValueError as error:
+        parser.error(str(error))
+    if api is not None:
+        # Enter once so no context-manager overhead is added to the eager timing loop.
+        with te.cpp.require_native():
+            return measure_cases(args, selected, targets, payload, torch, api)
+    return measure_cases(args, selected, targets, payload, torch)
+
+
+def measure_cases(args, selected, targets, payload, torch, frontend=None):
+    """Run, validate and save each selected case under the chosen frontend."""
     write_result(args.output, payload)
     errors = 0
     for spec in selected:
-        for target in targets:
+        for target in case_targets(spec, targets):
             row = {"case": asdict(spec), "target": target}
             print(f"START {spec.name} {target}", flush=True)
             prepared = None
@@ -190,9 +241,20 @@ def main():
                 if torch.cuda.device_count() < spec.min_gpus:
                     raise UnsupportedCase(f"Requires {spec.min_gpus} GPUs")
                 torch.manual_seed(args.seed)
-                prepared = prepare_case(spec, args.profile or target)
+                prepared = prepare_case(spec, args.profile or target, frontend)
                 row["metadata"] = prepared.metadata
                 row["implementation"] = prepared.implementation
+                if args.frontend:
+                    implementation = prepared.implementation
+                    implementation["api"] = (
+                        "transformer_engine.pytorch" if frontend is None else frontend.__name__
+                    )
+                    native = implementation["module"].startswith("transformer_engine.pytorch.cpp.")
+                    if native != (args.frontend == "cpp"):
+                        raise RuntimeError(
+                            f"{spec.name} resolved to {implementation['module']} "
+                            f"under --frontend {args.frontend}"
+                        )
                 warmup(prepared, torch, args.warmup)
                 if target == "gpu":
                     row["metrics"] = measure_graph(prepared, torch, args.samples, args.graph_calls)
@@ -218,7 +280,7 @@ def main():
                 row["correctness"] = (
                     "independent eager reference and repeated graph replay checks"
                     if prepared.graph_safe
-                    else "independent eager reference; host-only control"
+                    else "independent eager reference; host timing only"
                 )
                 if args.trace:
                     row["kernel_names"] = record_trace(prepared, torch, args.trace)

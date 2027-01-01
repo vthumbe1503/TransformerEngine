@@ -8,7 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from cases import CASES, select_cases
+from cases import CASES, case_targets, prepare_case, select_cases
+from protocol import UnsupportedCase
 from micro_cases import _quantizer
 from run import check_coverage
 from weight_cache_cases import _MODULE_TABLE_SHAPES
@@ -184,7 +185,8 @@ def test_native_weight_preparation_selects_row_scaled_nvfp4_grouped_cache(source
             for precision in ("nvfp4_row", "nvfp4_row_primary"):
                 assert (
                     f"macro.sequential_weight_cache_grouped_{parameter_layout}."
-                    f"{direction}.{precision}" in names
+                    f"{direction}.{precision}"
+                    in names
                 )
 
 
@@ -200,3 +202,198 @@ def test_grouped_linear_shared_path_selects_module_op_and_native_dispatch():
         for precision in ("bf16", "mxfp8"):
             for direction in ("fwd", "dgrad", "wgrad"):
                 assert f"micro.grouped_gemm_{parameter_layout}.{direction}.{precision}" in names
+
+
+def test_paired_frontends_select_the_same_dense_calls():
+    python_cases = select_cases(frontend="python")
+    assert python_cases == select_cases(frontend="cpp")
+    assert {case.name for case in python_cases} == {
+        f"{operation}.{direction}.bf16"
+        for operation in (
+            "micro.op_gelu",
+            "micro.op_swiglu",
+            "micro.op_linear",
+            "micro.op_batched_linear",
+            "micro.op_batched_linear_inner",
+            "micro.op_layernorm",
+            "micro.op_rmsnorm",
+            "macro.module_linear",
+            "macro.module_linear_split_autocast",
+            "macro.module_grouped_linear",
+            "macro.module_fp8_padding",
+            "macro.module_fp8_unpadding",
+            "macro.module_dot_product_attention",
+            "macro.module_multihead_attention",
+            "macro.module_transformer_layer",
+            "macro.sequential_grouped_swiglu_host",
+            "macro.module_layernorm",
+            "macro.module_rmsnorm",
+            "macro.module_layernorm_linear",
+            "macro.module_layernorm_mlp",
+            "macro.sequential_linear",
+            "macro.sequential_mlp",
+            "macro.sequential_layernorm_mlp",
+        )
+        for direction in ("fwd", "fwd_bwd")
+    }
+    with pytest.raises(ValueError, match="No cases matched"):
+        select_cases(frontend="cpp", patterns=("macro.module_grouped_linear_graph_safe.*",))
+
+
+def test_native_sources_select_matching_ops_and_modules():
+    grouped = select_cases(changed=("transformer_engine/pytorch/csrc/extensions/cpp_grouped.cpp",))
+    assert {case.name.split(".")[1] for case in grouped} == {
+        "module_grouped_linear",
+        "sequential_grouped_swiglu_host",
+        "module_fp8_padding",
+        "module_fp8_unpadding",
+        "op_batched_linear",
+        "op_batched_linear_inner",
+    }
+    ops = select_cases(changed=("transformer_engine/pytorch/cpp/ops.py",))
+    assert {case.family for case in ops} == {"pytorch_op", "macro_sequential"}
+    assert select_cases(changed=("transformer_engine/pytorch/cpp/_common.py",)) == select_cases(
+        frontend="cpp"
+    )
+
+
+@pytest.mark.parametrize("frontend,aliases", (("python", False), ("cpp", False), ("cpp", True)))
+def test_frontend_guard_spans_entire_measurement(monkeypatch, tmp_path, frontend, aliases):
+    from contextlib import contextmanager
+
+    import run
+
+    events = []
+
+    @contextmanager
+    def require_native():
+        events.append("enter")
+        try:
+            yield
+        finally:
+            events.append("exit")
+
+    def measure_cases(args, selected, targets, payload, torch, api=None):
+        events.append(api)
+        return 0
+
+    torch = SimpleNamespace(
+        cuda=SimpleNamespace(is_available=lambda: True),
+        set_num_threads=lambda _: None,
+        set_num_interop_threads=lambda _: None,
+    )
+    cpp = SimpleNamespace(
+        require_native=require_native, Linear=object(), ops=SimpleNamespace(Sequential=object())
+    )
+    te = SimpleNamespace(
+        cpp=cpp,
+        Linear=cpp.Linear if aliases else object(),
+        ops=cpp.ops if aliases else SimpleNamespace(Sequential=object()),
+    )
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "transformer_engine", SimpleNamespace(pytorch=te))
+    monkeypatch.setitem(sys.modules, "transformer_engine.pytorch", te)
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    monkeypatch.setattr(
+        sys, "argv", ["run.py", "--frontend", frontend, "--output", str(tmp_path / "result.json")]
+    )
+    monkeypatch.setattr(run, "environment", lambda *args: {})
+    monkeypatch.setattr(run, "measure_cases", measure_cases)
+    assert run.main() == 0
+    expected = te if aliases else cpp
+    assert len(events) == (3 if frontend == "cpp" else 1)
+    if frontend == "cpp":
+        assert events[0] == "enter" and events[1] is expected and events[2] == "exit"
+    else:
+        assert events == [None]
+
+
+@pytest.mark.parametrize("frontend", ("python", None))
+def test_active_aliases_cannot_be_labeled_python(frontend):
+    from run import _resolve_frontend
+
+    cpp = SimpleNamespace(Linear=object(), ops=SimpleNamespace(Sequential=object()))
+    te = SimpleNamespace(Linear=cpp.Linear, ops=cpp.ops, cpp=cpp)
+    with pytest.raises(ValueError, match="NVTE_PYTORCH_CPP"):
+        _resolve_frontend(te, frontend)
+    assert _resolve_frontend(SimpleNamespace(), frontend) is None
+
+
+@pytest.mark.parametrize("frontend", ("python", "cpp"))
+def test_inconsistent_aliases_are_rejected(frontend):
+    from run import _resolve_frontend
+
+    cpp = SimpleNamespace(
+        Linear=object(), ops=SimpleNamespace(Sequential=object()), require_native=object()
+    )
+    te = SimpleNamespace(Linear=cpp.Linear, ops=SimpleNamespace(Sequential=object()), cpp=cpp)
+    with pytest.raises(ValueError, match="Inconsistent"):
+        _resolve_frontend(te, frontend)
+
+
+@pytest.mark.parametrize("frontend", ("python", "cpp"))
+def test_host_splits_exclude_only_grouped_sequential_graphs(frontend):
+    selected = select_cases(frontend=frontend)
+    targets = ("cpu", "gpu")
+    assert len(selected) == 46
+    assert sum("gpu" in case_targets(case, targets) for case in selected) == 44
+    host_only = {case.name for case in selected if case_targets(case, targets) == ("cpu",)}
+    assert host_only == {
+        f"macro.sequential_grouped_swiglu_host.{direction}.bf16" for direction in ("fwd", "fwd_bwd")
+    }
+    for case in selected:
+        assert case_targets(case, ("cpu",)) == ("cpu",)
+        assert case_targets(case, ("gpu",)) == (() if case.name in host_only else ("gpu",))
+
+
+def test_dense_attention_source_mapping():
+    def select(source):
+        return {case.name.split(".")[1] for case in select_cases(frontend="cpp", changed=(source,))}
+
+    dense = {"module_multihead_attention", "module_transformer_layer"}
+    assert select("transformer_engine/pytorch/cpp/transformer.py") == {"module_transformer_layer"}
+    assert select("transformer_engine/pytorch/attention/multi_head_attention.py") == dense
+    for suffix in ("cpp", "h"):
+        assert select(
+            f"transformer_engine/pytorch/csrc/extensions/cpp_attention.{suffix}"
+        ) == dense | {"module_dot_product_attention"}
+    assert dense <= select("transformer_engine/pytorch/csrc/extensions/cpp_linear.cpp")
+
+
+@pytest.mark.parametrize(
+    "case",
+    (
+        "module_multihead_attention",
+        "module_transformer_layer",
+        "sequential_grouped_swiglu_host",
+        "module_linear_split_autocast",
+    ),
+)
+def test_new_paired_cases_skip_missing_api_without_allocating(monkeypatch, case):
+    api = SimpleNamespace(ops=SimpleNamespace())
+    cuda = SimpleNamespace(is_available=lambda: True, is_bf16_supported=lambda **_: True)
+    nn = SimpleNamespace(functional=SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(cuda=cuda, nn=nn))
+    monkeypatch.setitem(sys.modules, "torch.nn", nn)
+    monkeypatch.setitem(sys.modules, "torch.nn.functional", nn.functional)
+    monkeypatch.setitem(sys.modules, "transformer_engine", SimpleNamespace(pytorch=api))
+    monkeypatch.setitem(sys.modules, "transformer_engine.pytorch", api)
+    (spec,) = select_cases(frontend="cpp", patterns=(f"macro.{case}.fwd.bf16",))
+    with pytest.raises(UnsupportedCase, match="revision"):
+        prepare_case(spec, "cpu", api)
+
+
+@pytest.mark.parametrize("frontend", ("python", "cpp"))
+def test_split_autocast_maps_shared_parameters_and_native_gemm(frontend):
+    for path in (
+        "transformer_engine/pytorch/module/_common.py",
+        "transformer_engine/pytorch/module/linear.py",
+        "transformer_engine/pytorch/csrc/extensions/cpp_linear.cpp",
+    ):
+        selected = select_cases(
+            patterns=("macro.module_linear_split_autocast.*",),
+            changed=(path,),
+            frontend=frontend,
+        )
+        assert {case.direction for case in selected} == {"fwd", "fwd_bwd"}
+        assert all(case_targets(case, ("cpu", "gpu")) == ("cpu", "gpu") for case in selected)

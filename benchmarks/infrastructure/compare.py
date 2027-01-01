@@ -209,6 +209,30 @@ def _validate_artifact(artifact, label):
     return rows, problems
 
 
+def _paired_frontend_switch(left_env, right_env, left_rows, right_rows):
+    """Only the frontend selector may differ in otherwise identical environments."""
+    if not isinstance(left_env, dict) or not isinstance(right_env, dict):
+        return False
+    key = "NVTE_PYTORCH_CPP"
+    if {k: v for k, v in left_env.items() if k != key} != {
+        k: v for k, v in right_env.items() if k != key
+    }:
+        return False
+    for env, rows in ((left_env, left_rows), (right_env, right_rows)):
+        if env.get(key, "0") not in ("0", "1"):
+            return False
+        expected = "cpp" if env.get(key) == "1" else "python"
+        for row in rows.values():
+            actual = row.get("implementation", {})
+            if (
+                row["status"] != "ok"
+                or actual.get("frontend") != expected
+                or actual.get("api") != "transformer_engine.pytorch"
+            ):
+                return False
+    return left_env.get(key, "0") != right_env.get(key, "0")
+
+
 def compare_artifacts(baseline, candidate, allow_environment_changes=()):
     """Return JSON-ready comparisons, retaining every compatibility or evidence failure."""
     allowed = set(allow_environment_changes)
@@ -243,6 +267,17 @@ def compare_artifacts(baseline, candidate, allow_environment_changes=()):
             and field in candidate_environment
             and baseline_value == candidate_value
         ):
+            continue
+        if field == "relevant_env" and _paired_frontend_switch(
+            baseline_value, candidate_value, baseline_rows, candidate_rows
+        ):
+            report["informational_changes"].append(
+                {
+                    "field": "relevant_env.NVTE_PYTORCH_CPP",
+                    "baseline": baseline_value.get("NVTE_PYTORCH_CPP"),
+                    "candidate": candidate_value.get("NVTE_PYTORCH_CPP"),
+                }
+            )
             continue
         if field in INFORMATIONAL_ENVIRONMENT_FIELDS:
             report["informational_changes"].append(

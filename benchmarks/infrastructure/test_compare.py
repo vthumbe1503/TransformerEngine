@@ -329,3 +329,30 @@ def test_cli_rejects_nonfinite_json_and_duplicate_keys(text, tmp_path, capsys):
     path.write_text(text, encoding="utf-8")
     assert main([str(path), str(path)]) == 2
     assert "error" in json.loads(capsys.readouterr().out)
+
+
+@pytest.mark.parametrize("disabled", (None, "0"))
+def test_public_frontend_switch_preserves_other_environment_checks(artifact, disabled):
+    key = "NVTE_PYTORCH_CPP"
+    candidate = deepcopy(artifact)
+    if disabled is not None:
+        artifact["environment"]["relevant_env"][key] = disabled
+    candidate["environment"]["relevant_env"][key] = "1"
+    for payload, frontend in ((artifact, "python"), (candidate, "cpp")):
+        for row in payload["results"]:
+            row["implementation"] = {"frontend": frontend, "api": "transformer_engine.pytorch"}
+    report = compare_artifacts(artifact, candidate)
+    assert report["ok"]
+    assert report["informational_changes"] == [
+        {"field": f"relevant_env.{key}", "baseline": disabled, "candidate": "1"}
+    ]
+    assert compare_artifacts(candidate, artifact)["ok"]
+    row = candidate["results"][0]["implementation"]
+    row["frontend"] = "python"
+    assert not compare_artifacts(artifact, candidate)["ok"]
+    row["frontend"] = "cpp"
+    row["api"] = "transformer_engine.pytorch.cpp"
+    assert not compare_artifacts(artifact, candidate)["ok"]
+    row["api"] = "transformer_engine.pytorch"
+    candidate["environment"]["relevant_env"]["OMP_NUM_THREADS"] = "2"
+    assert not compare_artifacts(artifact, candidate)["ok"]

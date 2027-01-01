@@ -2071,6 +2071,31 @@
     },
     {
       "min_gpus": 1,
+      "id": "pytorch_op",
+      "status": "representative",
+      "operations": [
+        "Public GELU, SwiGLU, Linear, LayerNorm and RMSNorm in BF16 with Python and C++ frontends",
+        "BF16 BatchedLinear for input batch dimensions 0 and -2 with Python and C++ frontends"
+      ],
+      "planned_variants": [
+        "Low-precision recipes, distributed ops, non-contiguous inputs"
+      ],
+      "sources": [
+        "transformer_engine/pytorch/ops",
+        "transformer_engine/pytorch/cpp",
+        "transformer_engine/pytorch/csrc/extensions/cpp.cpp",
+        "transformer_engine/pytorch/csrc/extensions/cpp_kernels.cpp",
+        "transformer_engine/pytorch/csrc/extensions/cpp_linear.cpp",
+        "transformer_engine/pytorch/csrc/extensions/gemm_workspace.h",
+        "transformer_engine/pytorch/csrc/extensions/cpp_grouped.cpp"
+      ],
+      "correctness": [
+        "tests/pytorch/test_fusible_ops.py",
+        "tests/pytorch/test_batched_linear.py"
+      ]
+    },
+    {
+      "min_gpus": 1,
       "id": "macro_module",
       "status": "representative",
       "operations": [
@@ -2081,24 +2106,42 @@
         "GroupedLinear discrete/packed BF16 and MXFP8 with workspace refresh/reuse intervals",
         "Primary NVFP4 GroupedLinear discrete/packed GA4 with 1D/2D weights and deterministic RHT-aware gradient references",
         "LayerNorm, RMSNorm, LayerNormLinear, LayerNormMLP",
-        "DotProductAttention"
+        "DotProductAttention",
+        "Python and C++ frontends for BF16 modules with host splits for GroupedLinear",
+        "Fp8Padding and Fp8Unpadding with unquantized BF16 inputs and 16-row alignment",
+        "Causal BF16 SBHD DotProductAttention with automatic Python TE and C++ ATen SDPA dispatch",
+        "BF16 fused interleaved QKV MultiheadAttention and pre-LayerNorm TransformerLayer encoder with causal attention and dropout disabled",
+        "Split Linear with FP32 input and query/key/value weights and biases under CUDA BF16 autocast"
       ],
       "planned_variants": [
         "FP8 delayed/current/block, MXFP8, NVFP4",
         "inference vs training-forward vs isolated backward vs fwd+bwd",
-        "BatchedLinear; MultiheadAttention; TransformerLayer",
+        "BatchedLinear module, cross-attention and decoder layers",
         "linear attention GDN/GDN2/GDP/KDA and fused MLA",
         "bias/activation/norm/cache/backend variants",
         "router/permute/grouped-MLP chain; cross-entropy; optimizer macros"
       ],
       "sources": [
         "transformer_engine/pytorch/module",
-        "transformer_engine/pytorch/attention"
+        "transformer_engine/pytorch/attention",
+        "transformer_engine/pytorch/cpp",
+        "transformer_engine/pytorch/csrc/extensions/cpp.cpp",
+        "transformer_engine/pytorch/csrc/extensions/cpp_grouped.cpp",
+        "transformer_engine/pytorch/csrc/extensions/cpp_kernels.cpp",
+        "transformer_engine/pytorch/csrc/extensions/cpp_linear.cpp",
+        "transformer_engine/pytorch/csrc/extensions/gemm_workspace.h",
+        "transformer_engine/common/util/padding.cu",
+        "transformer_engine/pytorch/cpp/attention.py",
+        "transformer_engine/pytorch/csrc/extensions/cpp_attention.cpp",
+        "transformer_engine/pytorch/csrc/extensions/cpp_attention.h",
+        "transformer_engine/pytorch/transformer.py",
+        "transformer_engine/pytorch/cpp/transformer.py"
       ],
       "correctness": [
         "tests/pytorch/test_numerics.py",
         "tests/pytorch/test_sanity.py",
-        "tests/pytorch/attention/test_attention.py"
+        "tests/pytorch/attention/test_attention.py",
+        "tests/pytorch/test_grouped_linear.py"
       ]
     },
     {
@@ -2111,7 +2154,9 @@
         "LayerNorm-Linear-GELU-Linear",
         "GroupedLinear-GELU-GroupedLinear",
         "Sequential discrete/packed GroupedLinear GA4 with ordinary/primary row-scaled NVFP4 weights, forward and forward/backward",
-        "Fused discrete GroupedMLP GA4 with ordinary/primary NVFP4 weights and RHT, forward and forward/backward; packed NVFP4 is unsupported"
+        "Fused discrete GroupedMLP GA4 with ordinary/primary NVFP4 weights and RHT, forward and forward/backward; packed NVFP4 is unsupported",
+        "Python and C++ frontends for BF16 Linear and Linear-GELU-Linear with optional LayerNorm",
+        "BF16 GroupedLinear-SwiGLU-GroupedLinear with CPU splits, eager host measurements only"
       ],
       "planned_variants": [
         "norm-linear; linear-bias-activation/add; linear-scale-add",
@@ -2128,7 +2173,13 @@
         "transformer_engine/common/hadamard_transform",
         "transformer_engine/common/include/transformer_engine/hadamard_transform.h",
         "transformer_engine/common/include/transformer_engine/utils.h",
-        "transformer_engine/common/util/utils.cu"
+        "transformer_engine/common/util/utils.cu",
+        "transformer_engine/pytorch/cpp",
+        "transformer_engine/pytorch/csrc/extensions/cpp.cpp",
+        "transformer_engine/pytorch/csrc/extensions/cpp_kernels.cpp",
+        "transformer_engine/pytorch/csrc/extensions/cpp_linear.cpp",
+        "transformer_engine/pytorch/csrc/extensions/gemm_workspace.h",
+        "transformer_engine/pytorch/csrc/extensions/cpp_grouped.cpp"
       ],
       "correctness": [
         "tests/pytorch/test_fusible_ops.py",
@@ -2849,6 +2900,118 @@
     },
     {
       "name": "macro.module_grouped_linear_packed.fwd_bwd.nvfp4_2d_primary",
+      "family": "macro_module"
+    },
+    {
+      "name": "micro.op_gelu.fwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "micro.op_gelu.fwd_bwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "micro.op_swiglu.fwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "micro.op_swiglu.fwd_bwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "micro.op_linear.fwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "micro.op_linear.fwd_bwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "micro.op_layernorm.fwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "micro.op_layernorm.fwd_bwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "micro.op_rmsnorm.fwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "micro.op_rmsnorm.fwd_bwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "macro.sequential_mlp.fwd.bf16",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_mlp.fwd_bwd.bf16",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "micro.op_batched_linear.fwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "micro.op_batched_linear.fwd_bwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "micro.op_batched_linear_inner.fwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "micro.op_batched_linear_inner.fwd_bwd.bf16",
+      "family": "pytorch_op"
+    },
+    {
+      "name": "macro.module_fp8_padding.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_fp8_padding.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_fp8_unpadding.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_fp8_unpadding.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_multihead_attention.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_multihead_attention.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_transformer_layer.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_transformer_layer.fwd_bwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.sequential_grouped_swiglu_host.fwd.bf16",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.sequential_grouped_swiglu_host.fwd_bwd.bf16",
+      "family": "macro_sequential"
+    },
+    {
+      "name": "macro.module_linear_split_autocast.fwd.bf16",
+      "family": "macro_module"
+    },
+    {
+      "name": "macro.module_linear_split_autocast.fwd_bwd.bf16",
       "family": "macro_module"
     }
   ],
